@@ -216,6 +216,11 @@ def render_dashboard_html(db_path: str) -> str:
   <div style="margin-bottom:10px;"><a href="/" style="color:#38bdf8;text-decoration:none;font-size:13px;">&larr; Home</a></div>
   <h1>Project Evolve — Node Dashboard</h1>
   <div class="sub">Local DB: <code>{db_path}</code> &middot; API: <code>/lessons</code> &middot; <code>/health</code></div>
+  <div class="card" style="margin-bottom:16px;padding:12px 16px;">
+    <div class="row-inline">
+      <input id="apiKeyInput" type="password" placeholder="Optional X-API-Key (only needed if node runs with --api-key)" />
+    </div>
+  </div>
 
   <div class="grid">
     <div class="card"><div class="label">Total Rules</div><div class="val">{total}</div></div>
@@ -265,7 +270,7 @@ async function pullPeer() {{
   try {{
     const res = await fetch('/api/pull', {{
       method: 'POST',
-      headers: {{ 'Content-Type': 'application/json' }},
+      headers: {{ 'Content-Type': 'application/json', 'X-API-Key': (document.getElementById('apiKeyInput')?.value || '').trim() }},
       body: JSON.stringify({{ url: document.getElementById('peerUrl').value.trim() }})
     }});
     const data = await res.json();
