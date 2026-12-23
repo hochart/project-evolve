@@ -1,3 +1,5 @@
+import time
+from router import ARMS, classify_task, select_arm, log_outcome
 import argparse
 import json
 import os
@@ -201,9 +203,25 @@ def run_benchmark(
                 f"{task['prompt']}{rules_block}{retry_note}\n\n"
                 "Return ONLY the complete Python code inside a ```python``` block."
             )
-            raw_reply = call_ollama(model, full_prompt, system="You are an expert Python engineer.")
+            _bucket = classify_task(task["prompt"])
+            _arm_id = select_arm(_bucket, epsilon=0.15)
+            _model = ARMS[_arm_id]["model"]
+            _t0 = time.perf_counter()
+            raw_reply = call_ollama(_model, full_prompt, system="You are an expert Python engineer.")
             code = extract_python_code(raw_reply)
             ok, output = run_pytest_sandbox(code, task["test_code"])
+            _latency = time.perf_counter() - _t0
+            _err = "" if ok else (output.splitlines()[-1][:80] if output else "FAIL")
+            log_outcome(
+                task_id=task["id"],
+                task_bucket=_bucket,
+                arm_id=_arm_id,
+                attempt_num=attempt,
+                passed=ok,
+                latency_sec=_latency,
+                tokens_used=len(raw_reply) // 4,
+                error_type=_err,
+            )
 
             if ok:
                 passing_code = code
