@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sqlite3
 import subprocess
 import tempfile
@@ -309,7 +310,11 @@ async function runTask() {{
 </body>
 </html>"""
 
-def make_handler(db_path: str):
+def make_handler(db_path: str, api_key: str = ""):
+    def is_authorized(headers) -> bool:
+        if not api_key:
+            return True
+        return headers.get("X-API-Key", "") == api_key
     class LessonHandler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/":
@@ -327,6 +332,11 @@ def make_handler(db_path: str):
                 self.end_headers()
                 self.wfile.write(html)
             elif self.path == "/lessons":
+                if not is_authorized(self.headers):
+                    self.send_response(401)
+                    self.end_headers()
+                    self.wfile.write(b"Unauthorized")
+                    return
                 payload = json.dumps(load_active_lessons(db_path)).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -350,6 +360,9 @@ def make_handler(db_path: str):
             self.wfile.write(payload)
 
         def do_POST(self):
+            if not is_authorized(self.headers):
+                self._send_json(401, {"error": "Unauthorized: invalid or missing X-API-Key"})
+                return
             length = int(self.headers.get("Content-Length", 0))
             raw = self.rfile.read(length).decode("utf-8") if length else "{}"
             try:
@@ -427,8 +440,11 @@ def make_handler(db_path: str):
     return LessonHandler
 
 
-def serve(db_path: str, host: str, port: int):
-    server = HTTPServer((host, port), make_handler(db_path))
+def serve(db_path: str, host: str, port: int, api_key: str = ""):
+    key = api_key or os.environ.get("EVOLVE_API_KEY", "")
+    server = HTTPServer((host, port), make_handler(db_path, key))
+    if key:
+        print("Node API-Key auth: ENABLED (X-API-Key required for /lessons, /api/pull, /api/run)")
     print(f"Project Evolve node serving active verified lessons at http://{host}:{port}/lessons")
     try:
         server.serve_forever()
@@ -466,6 +482,7 @@ def main():
     p_serve.add_argument("--db", default="evolve_memory.db")
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8765)
+    p_serve.add_argument("--api-key", default="", help="Optional X-API-Key to protect /lessons and /api/*")
 
     p_pull = sub.add_parser("pull", help="Pull & verify lessons from a peer node")
     p_pull.add_argument("--url", required=True, help="Peer base URL, e.g. http://127.0.0.1:8765")
@@ -473,7 +490,7 @@ def main():
 
     args = parser.parse_args()
     if args.cmd == "serve":
-        serve(args.db, args.host, args.port)
+        serve(args.db, args.host, args.port, args.api_key)
     else:
         pull(args.url, args.target_db)
 
