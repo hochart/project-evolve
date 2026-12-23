@@ -1,25 +1,469 @@
 
-PWA_MANIFEST = """{
-  "name": "Evolve AI",
-  "short_name": "Evolve AI",
-  "start_url": "/divisions",
-  "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
-  "icons": [
-    {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230ea5e9'/%3E%3Ctext x='96' y='128' font-family='sans-serif' font-size='96' font-weight='bold' text-anchor='middle' fill='%23ffffff'%3EE%3C/text%3E%3C/svg%3E",
-      "sizes": "192x192",
-      "type": "image/svg+xml"
+CHAT_HTML = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="/manifest.json">
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").catch(()=>{});}</script>
+<title>Evolve AI — Experience You Own</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid #1e293b;background:#0b1120}
+  header a{color:#94a3b8;text-decoration:none;margin-left:18px;font-size:14px}
+  header a:hover{color:#fff}
+  .brand{font-weight:700;font-size:17px;color:#fff}.brand span{color:#38bdf8}
+  .hero{text-align:center;padding:40px 16px 20px;max-width:780px;margin:0 auto;transition:all .25s ease}
+  .pill{display:inline-block;padding:5px 14px;border-radius:999px;border:1px solid #334155;background:#1e293b;color:#38bdf8;font-size:12px;margin-bottom:14px}
+  .hero h1{font-size:clamp(28px,5vw,44px);line-height:1.15;color:#fff;margin-bottom:12px;font-weight:800}
+  .hero h1 em{font-style:italic;color:#38bdf8}
+  .hero p{color:#94a3b8;font-size:16px;line-height:1.55;max-width:620px;margin:0 auto}
+  .chat-wrap{flex:1;display:flex;flex-direction:column;max-width:860px;width:100%;margin:0 auto;padding:0 16px 20px}
+  #messages{flex:1;display:flex;flex-direction:column;gap:14px;padding:16px 0;min-height:120px}
+  .msg{padding:14px 18px;border-radius:14px;line-height:1.55;white-space:pre-wrap;font-size:15px;max-width:85%}
+  .user{align-self:flex-end;background:#2563eb;color:#fff}
+  .bot{align-self:flex-start;background:#1e293b;border:1px solid #334155;color:#e2e8f0}
+  .meta{font-size:11px;color:#94a3b8;margin-top:8px;padding-top:6px;border-top:1px solid #334155}
+  .composer{background:#0b1120;border:1px solid #334155;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  textarea{width:100%;resize:none;background:transparent;color:#fff;border:none;padding:4px 6px;font-size:15px;font-family:inherit;min-height:48px;max-height:160px;outline:none}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  select{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:13px}
+  button{background:#2563eb;color:#fff;border:none;border-radius:10px;padding:9px 20px;font-weight:600;font-size:14px;cursor:pointer}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+  .chip{background:#1e293b;border:1px solid #334155;color:#cbd5e1;padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer}
+  .chip:hover{border-color:#38bdf8;color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <div><span class="brand">Evolve <span>AI</span></span></div>
+  <nav>
+    <a href="/divisions">5 Divisions</a>
+    <a href="https://github.com/hochart/project-evolve" target="_blank">GitHub</a>
+  </nav>
+</header>
+
+<section class="hero" id="hero">
+  <div class="pill">Beyond ChatGPT, Gemini &amp; Grok</div>
+  <h1>Today's AI is brilliant.<br>Evolve AI gives it <em>experience</em>.</h1>
+  <p>ChatGPT wakes up with amnesia every morning. Ask Evolve AI anything below—every reply checks your verified memory lessons automatically.</p>
+</section>
+
+<div class="chat-wrap">
+  <div id="messages"></div>
+
+  <form class="composer" id="chatForm">
+    <textarea id="input" rows="2" placeholder="Ask Evolve AI anything... (Enter to send, Shift+Enter for new line)"></textarea>
+    <div class="bar">
+      <select id="model">
+        <option value="qwen2.5-coder:7b">qwen2.5-coder:7b</option>
+        <option value="qwen2.5-coder:14b">qwen2.5-coder:14b</option>
+      </select>
+      <button id="send" type="submit">Send</button>
+    </div>
+  </form>
+
+  
+<div style="text-align:center;margin-top:10px">
+  <button type="button" id="openSetupBtn" style="background:#1e293b;border:1px solid #334155;color:#38bdf8;font-size:12px;padding:7px 14px;border-radius:999px;cursor:pointer">
+    Connect Your AI (Own API Key or Local Model)
+  </button>
+</div>
+
+<div id="setupModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.82);z-index:99;overflow-y:auto;padding:24px">
+  <div style="max-width:720px;margin:24px auto;background:#0f172a;border:1px solid #334155;border-radius:16px;padding:22px;color:#e2e8f0">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h2 style="font-size:18px;color:#fff">Connect Your AI (Zero Evolve AI Credits Used)</h2>
+      <button type="button" id="closeSetupBtn" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer">&times;</button>
+    </div>
+
+    <div style="display:grid;gap:16px">
+      <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px">
+        <h3 style="font-size:14px;color:#38bdf8;margin-bottom:6px">Option 1: Bring Your Own API Key (Cloud — Saved Only in Your Browser)</h3>
+        <ol style="font-size:12px;color:#cbd5e1;margin:0 0 10px 18px;line-height:1.6">
+          <li>Get a key from <a href="https://aistudio.google.com/apikey" target="_blank" style="color:#38bdf8">Google AI Studio (Gemini)</a>, <a href="https://platform.openai.com/api-keys" target="_blank" style="color:#38bdf8">OpenAI</a>, or <a href="https://console.anthropic.com/" target="_blank" style="color:#38bdf8">Anthropic</a>.</li>
+          <li>Choose your provider, paste your key below, and click <b>Save on This Device</b>.</li>
+          <li>Your key stays in your browser's local storage and is never saved on our server.</li>
+        </ol>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <select id="byokProvider" style="background:#0f172a;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:13px">
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic Claude</option>
+          </select>
+          <input id="byokKey" type="password" placeholder="Paste your API key here..." style="flex:1;min-width:180px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:13px">
+          <button type="button" id="saveByokBtn" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer">Save on This Device</button>
+          <button type="button" id="clearByokBtn" style="background:#334155;color:#e2e8f0;border:none;border-radius:8px;padding:7px 10px;font-size:12px;cursor:pointer">Clear</button>
+        </div>
+        <div id="byokStatus" style="font-size:12px;color:#94a3b8;margin-top:6px"></div>
+      </div>
+
+      <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px">
+        <h3 style="font-size:14px;color:#38bdf8;margin-bottom:6px">Option 2: Run Privately on Your Own Hardware (Local Ollama)</h3>
+        <div id="hwSummary" style="font-size:12px;color:#cbd5e1;margin-bottom:8px">Detecting device specs...</div>
+        <div id="hwModels" style="display:grid;gap:6px;font-size:12px"></div>
+        <p style="font-size:11px;color:#94a3b8;margin-top:10px">Run your own private node: <code style="color:#fff">git clone https://github.com/hochart/project-evolve.git && cd project-evolve && python3 node_server.py serve</code></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const modal = document.getElementById('setupModal');
+  const openBtn = document.getElementById('openSetupBtn');
+  const closeBtn = document.getElementById('closeSetupBtn');
+  const provSel = document.getElementById('byokProvider');
+  const keyInp = document.getElementById('byokKey');
+  const saveBtn = document.getElementById('saveByokBtn');
+  const clearBtn = document.getElementById('clearByokBtn');
+  const statusEl = document.getElementById('byokStatus');
+  const hwSummary = document.getElementById('hwSummary');
+  const hwModels = document.getElementById('hwModels');
+
+  function updateStatus(){
+    const p = localStorage.getItem('evolve_byok_provider') || '';
+    const k = localStorage.getItem('evolve_byok_key') || '';
+    if (p && k) {
+      statusEl.textContent = 'Connected: using your own ' + p.toUpperCase() + ' API key (stored locally in this browser).';
+      openBtn.textContent = 'AI Connected (' + p.toUpperCase() + ' Key) • Manage';
+    } else {
+      statusEl.textContent = 'No API key saved yet. Chat will use local Ollama if running.';
+      openBtn.textContent = 'Connect Your AI (Own API Key or Local Model)';
     }
-  ]
-}"""
+  }
+  updateStatus();
 
-PWA_SW = """self.addEventListener('install', e => self.skipWaiting());
-self.addEventListener('activate', e => self.clients.claim());
-self.addEventListener('fetch', e => {});"""
+  openBtn.onclick = async () => {
+    modal.style.display = 'block';
+    provSel.value = localStorage.getItem('evolve_byok_provider') || 'gemini';
+    keyInp.value = localStorage.getItem('evolve_byok_key') || '';
+    try {
+      const r = await fetch('/api/hardware');
+      const d = await r.json();
+      hwSummary.textContent = `Detected: ${d.os} (${d.arch}) • ${d.cpu_cores} cores • ${d.ram_gb} GB RAM • ${d.disk_free_gb} GB free disk`;
+      hwModels.innerHTML = d.models.map(m => {
+        const color = m.fit === 'Recommended Fit' ? '#4ade80' : (m.fit === 'Tight Fit' ? '#facc15' : (m.fit === 'Cloud Ready' ? '#38bdf8' : '#f87171'));
+        const cmd = m.ram_gb > 0 ? ` • <code>ollama pull ${m.id}</code>` : '';
+        return `<div style="display:flex;justify-content:space-between;background:#0f172a;padding:6px 10px;border-radius:8px"><span><b>${m.name}</b> (${m.ram_gb > 0 ? m.ram_gb + 'GB RAM' : 'API'})${cmd}</span><span style="color:${color};font-weight:600">${m.fit}</span></div>`;
+      }).join('');
+    } catch (e) {
+      hwSummary.textContent = 'Could not load hardware specs.';
+    }
+  };
+  closeBtn.onclick = () => { modal.style.display = 'none'; };
+  saveBtn.onclick = () => {
+    localStorage.setItem('evolve_byok_provider', provSel.value);
+    localStorage.setItem('evolve_byok_key', keyInp.value.trim());
+    updateStatus();
+  };
+  clearBtn.onclick = () => {
+    localStorage.removeItem('evolve_byok_provider');
+    localStorage.removeItem('evolve_byok_key');
+    keyInp.value = '';
+    updateStatus();
+  };
+})();
+</script>
 
-PWA_HEAD = '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0f172a"><link rel="manifest" href="/manifest.json"><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").catch(()=>{});}</script>'
+  <div class="chips" id="chips">
+    <span class="chip" data-q="What verified lessons do you currently remember?">What lessons do you remember?</span>
+    <span class="chip" data-q="How does Evolve AI differ from ChatGPT?">How is this different from ChatGPT?</span>
+    <span class="chip" data-q="Write a clean Python function to safely divide two numbers.">Write a Python helper</span>
+  </div>
+</div>
+
+<script>
+const msgs = document.getElementById('messages');
+const form = document.getElementById('chatForm');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const modelSel = document.getElementById('model');
+const chips = document.getElementById('chips');
+const hero = document.getElementById('hero');
+const history = [];
+
+function addMsg(role, text, meta){
+  const d = document.createElement('div');
+  d.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+  d.textContent = text;
+  if (meta) {
+    const m = document.createElement('div');
+    m.className = 'meta';
+    m.textContent = meta;
+    d.appendChild(m);
+  }
+  msgs.appendChild(d);
+  d.scrollIntoView({behavior:'smooth', block:'end'});
+  return d;
+}
+
+document.querySelectorAll('.chip').forEach(c => {
+  c.addEventListener('click', () => {
+    input.value = c.dataset.q;
+    form.dispatchEvent(new Event('submit'));
+  });
+});
+
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    form.dispatchEvent(new Event('submit'));
+  }
+});
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  if (chips) chips.style.display = 'none';
+  if (hero) hero.style.padding = '18px 16px 8px';
+  addMsg('user', text);
+  history.push({role: 'user', content: text});
+  sendBtn.disabled = true;
+  const thinking = addMsg('bot', 'Thinking...');
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({messages: history, model: modelSel.value, provider: localStorage.getItem('evolve_byok_provider') || '', api_key: localStorage.getItem('evolve_byok_key') || ''})
+    });
+    const data = await res.json();
+    thinking.remove();
+    if (!res.ok) {
+      addMsg('bot', data.error || 'Request failed.');
+    } else {
+      history.push({role: 'assistant', content: data.reply});
+      addMsg('bot', data.reply, `Model: ${data.model} • Verified lessons applied: ${data.lessons_applied}`);
+    }
+  } catch (err) {
+    thinking.remove();
+    addMsg('bot', 'Network error: ' + err.message);
+  } finally {
+    sendBtn.disabled = false;
+    input.focus();
+  }
+});
+</script>
+</body>
+</html>"""
+
+def _load_trusted_lessons_for_chat(limit=5):
+    import sqlite3
+    from pathlib import Path
+    rules = []
+    for db_name, query in [
+        ("memory_trust.db", "SELECT rule FROM lessons WHERE status='trusted' ORDER BY trust_score DESC LIMIT ?"),
+        ("peer_memory.db", "SELECT rule FROM lessons LIMIT ?"),
+    ]:
+        db_path = Path(__file__).resolve().parent / db_name
+        if db_path.exists():
+            try:
+                conn = sqlite3.connect(str(db_path))
+                rows = conn.execute(query, (limit,)).fetchall()
+                conn.close()
+                for (r,) in rows:
+                    if r and r not in rules:
+                        rules.append(r)
+            except Exception:
+                pass
+        if rules:
+            break
+    return rules
+
+
+import os as _os
+import shutil as _shutil
+import platform as _platform
+
+MODEL_CATALOG = [
+    {"id": "qwen2.5-coder:7b",  "name": "Qwen 2.5 Coder 7B",   "family": "Qwen",     "ram_gb": 8,  "disk_gb": 4.7, "tier": "Local"},
+    {"id": "qwen2.5-coder:14b", "name": "Qwen 2.5 Coder 14B",  "family": "Qwen",     "ram_gb": 16, "disk_gb": 9.0, "tier": "Local"},
+    {"id": "deepseek-r1:8b",    "name": "DeepSeek-R1 8B",      "family": "DeepSeek", "ram_gb": 8,  "disk_gb": 4.9, "tier": "Local"},
+    {"id": "deepseek-r1:14b",   "name": "DeepSeek-R1 14B",     "family": "DeepSeek", "ram_gb": 16, "disk_gb": 9.0, "tier": "Local"},
+    {"id": "deepseek-r1:32b",   "name": "DeepSeek-R1 32B",     "family": "DeepSeek", "ram_gb": 32, "disk_gb": 19.8,"tier": "Local"},
+    {"id": "gemma3:4b",         "name": "Gemma 4B",            "family": "Gemma",    "ram_gb": 6,  "disk_gb": 3.3, "tier": "Local"},
+    {"id": "gemma3:12b",        "name": "Gemma 12B",           "family": "Gemma",    "ram_gb": 16, "disk_gb": 8.1, "tier": "Local"},
+    {"id": "kimi-k2:cloud",     "name": "Kimi (Cloud / API)",  "family": "Kimi",     "ram_gb": 0,  "disk_gb": 0.0, "tier": "Frontier Cloud"},
+    {"id": "muse:cloud",        "name": "Muse (Cloud / API)",  "family": "Muse",     "ram_gb": 0,  "disk_gb": 0.0, "tier": "Frontier Cloud"},
+]
+
+def _detect_hardware():
+    ram_gb = 0.0
+    try:
+        if hasattr(_os, "sysconf"):
+            pages = _os.sysconf("SC_PHYS_PAGES")
+            page_size = _os.sysconf("SC_PAGE_SIZE")
+            if pages > 0 and page_size > 0:
+                ram_gb = round((pages * page_size) / (1024 ** 3), 1)
+    except Exception:
+        pass
+    try:
+        du = _shutil.disk_usage(Path.home())
+        disk_free_gb = round(du.free / (1024 ** 3), 1)
+    except Exception:
+        disk_free_gb = 0.0
+    recs = []
+    for m in MODEL_CATALOG:
+        if m["ram_gb"] == 0:
+            fit = "Cloud Ready"
+        elif ram_gb >= m["ram_gb"] * 1.25 and disk_free_gb >= m["disk_gb"] + 2:
+            fit = "Recommended Fit"
+        elif ram_gb >= m["ram_gb"] and disk_free_gb >= m["disk_gb"]:
+            fit = "Tight Fit"
+        else:
+            fit = "Too Large"
+        recs.append({**m, "fit": fit})
+    return {
+        "os": _platform.system(),
+        "arch": _platform.machine(),
+        "cpu_cores": _os.cpu_count() or 1,
+        "ram_gb": ram_gb,
+        "disk_free_gb": disk_free_gb,
+        "models": recs,
+    }
+
+
+def _call_user_cloud_key(full_messages, user_provider, user_api_key, user_model=""):
+    import json as _json
+    import urllib.request as _ureq
+    key = (user_api_key or "").strip()
+    if not key:
+        return None
+    provider = (user_provider or "").lower().strip()
+
+    if provider == "gemini":
+        model = user_model or "gemini-2.5-flash"
+        sys_text = "
+".join(m["content"] for m in full_messages if m["role"] == "system")
+        contents = []
+        for m in full_messages:
+            if m["role"] == "system":
+                continue
+            role = "model" if m["role"] == "assistant" else "user"
+            contents.append({"role": role, "parts": [{"text": m["content"]}]})
+        body_dict = {"contents": contents}
+        if sys_text:
+            body_dict["system_instruction"] = {"parts": [{"text": sys_text}]}
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+        req = _ureq.Request(url, data=_json.dumps(body_dict).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+        with _ureq.urlopen(req, timeout=60) as resp:
+            out = _json.loads(resp.read().decode("utf-8"))
+            reply = out["candidates"][0]["content"]["parts"][0]["text"].strip()
+            return 200, {"reply": reply, "model": f"{model} (Your Gemini Key)", "source": "byok-gemini"}
+
+    if provider == "openai":
+        model = user_model or "gpt-4o-mini"
+        body = _json.dumps({"model": model, "messages": full_messages}).encode("utf-8")
+        req = _ureq.Request("https://api.openai.com/v1/chat/completions", data=body, headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"}, method="POST")
+        with _ureq.urlopen(req, timeout=60) as resp:
+            out = _json.loads(resp.read().decode("utf-8"))
+            reply = out["choices"][0]["message"]["content"].strip()
+            return 200, {"reply": reply, "model": f"{model} (Your OpenAI Key)", "source": "byok-openai"}
+
+    if provider == "anthropic":
+        model = user_model or "claude-sonnet-4-20250514"
+        sys_text = "
+".join(m["content"] for m in full_messages if m["role"] == "system")
+        msgs = [m for m in full_messages if m["role"] != "system"]
+        payload = {"model": model, "max_tokens": 1024, "messages": msgs}
+        if sys_text:
+            payload["system"] = sys_text
+        req = _ureq.Request("https://api.anthropic.com/v1/messages", data=_json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01"}, method="POST")
+        with _ureq.urlopen(req, timeout=60) as resp:
+            out = _json.loads(resp.read().decode("utf-8"))
+            reply = out["content"][0]["text"].strip()
+            return 200, {"reply": reply, "model": f"{model} (Your Anthropic Key)", "source": "byok-anthropic"}
+
+    return None
+
+def _handle_chat_post(payload):
+    import json as _json
+    import urllib.request as _ureq
+    messages = payload.get("messages") or []
+    model = payload.get("model") or "qwen2.5-coder:7b"
+    user_provider = payload.get("provider") or ""
+    user_api_key = payload.get("api_key") or ""
+    user_model = payload.get("cloud_model") or ""
+
+    lessons = _load_trusted_lessons_for_chat(limit=5)
+    sys_content = "You are Evolve AI, a helpful assistant that applies verified experience."
+    if lessons:
+        sys_content += "
+
+Apply these verified lessons when relevant:
+" + "
+".join(f"- {r}" for r in lessons)
+    full_messages = [{"role": "system", "content": sys_content}] + messages
+
+    # 1. If the user provided their own API key (BYOK), use it immediately (zero server credits used)
+    if user_api_key and user_provider:
+        try:
+            cloud = _call_user_cloud_key(full_messages, user_provider, user_api_key, user_model)
+            if cloud:
+                code, data = cloud
+                data["lessons_applied"] = len(lessons)
+                return code, data
+        except Exception as e:
+            return 502, {"error": f"Your {user_provider} API key returned an error: {e}"}
+
+    # 2. Otherwise try local Ollama running on the user's own hardware
+    if not model.endswith(":cloud"):
+        body = _json.dumps({"model": model, "messages": full_messages, "stream": False}).encode("utf-8")
+        req = _ureq.Request("http://127.0.0.1:11434/api/chat", data=body, headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with _ureq.urlopen(req, timeout=90) as resp:
+                out = _json.loads(resp.read().decode("utf-8"))
+                reply = out.get("message", {}).get("content", "").strip()
+                return 200, {"reply": reply or "(empty reply)", "model": f"{model} (Local Ollama)", "lessons_applied": len(lessons)}
+        except Exception:
+            pass
+
+    return 401, {"error": "No local Ollama detected and no API key connected. Click 'Connect Your AI' below to add your own API key (stored only in your browser) or run a local model that fits your device."}
+
+
+def _handle_chat_post(payload):
+    import json as _json
+    import urllib.request as _ureq
+    messages = payload.get("messages") or []
+    model = payload.get("model") or "qwen2.5-coder:7b"
+    lessons = _load_trusted_lessons_for_chat(limit=5)
+    sys_content = "You are Evolve AI, a helpful assistant that applies verified experience."
+    if lessons:
+        sys_content += "
+
+Apply these verified lessons when relevant:
+" + "
+".join(f"- {r}" for r in lessons)
+    full_messages = [{"role": "system", "content": sys_content}] + messages
+
+    # Try local Ollama first
+    if not model.endswith(":cloud"):
+        body = _json.dumps({"model": model, "messages": full_messages, "stream": False}).encode("utf-8")
+        req = _ureq.Request("http://127.0.0.1:11434/api/chat", data=body, headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with _ureq.urlopen(req, timeout=90) as resp:
+                out = _json.loads(resp.read().decode("utf-8"))
+                reply = out.get("message", {}).get("content", "").strip()
+                return 200, {"reply": reply or "(empty reply)", "model": f"{model} (Local)", "lessons_applied": len(lessons)}
+        except Exception:
+            pass
+
+    # Fallback to cloud API key on Render/server
+    try:
+        cloud = _call_cloud_fallback(full_messages)
+        if cloud:
+            code, data = cloud
+            data["lessons_applied"] = len(lessons)
+            return code, data
+    except Exception as e:
+        return 502, {"error": f"Cloud fallback error: {e}"}
+
+    return 503, {"error": "No local Ollama running and no cloud API key configured (set GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY on Render). Or run locally: git clone https://github.com/hochart/project-evolve.git"}
 
 
 def _load_divisions_snapshot():
@@ -507,6 +951,21 @@ def make_handler(db_path: str, api_key: str = ""):
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
+            elif self.path == "/chat":
+                data = CHAT_HTML.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            elif self.path == "/api/hardware":
+                import json as _json
+                data = _json.dumps(_detect_hardware()).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
             elif self.path == "/health":
                 self.send_response(200)
                 self.end_headers()
@@ -524,6 +983,18 @@ def make_handler(db_path: str, api_key: str = ""):
             self.wfile.write(payload)
 
         def do_POST(self):
+            if self.path == "/api/chat":
+                import json as _json
+                length = int(self.headers.get("Content-Length", 0))
+                payload = _json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+                code, body = _handle_chat_post(payload)
+                data = _json.dumps(body).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if not is_authorized(self.headers):
                 self._send_json(401, {"error": "Unauthorized: invalid or missing X-API-Key"})
                 return
