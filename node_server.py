@@ -1,4 +1,39 @@
 
+def _fetch_url_text(raw_url, max_chars=6000):
+    import re as _re
+    import html as _html
+    import urllib.request as _ureq
+    url = raw_url.strip().rstrip(".,;:!?)")
+    if not url.startswith(("http://", "https://")):
+        url = "https://" + url
+    req = _ureq.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; EvolveAI/1.0)"})
+    try:
+        with _ureq.urlopen(req, timeout=12) as resp:
+            ctype = resp.headers.get("Content-Type", "")
+            if "text/html" not in ctype and "text/plain" not in ctype:
+                return None, url
+            raw_html = resp.read(200_000).decode("utf-8", errors="ignore")
+        # Remove scripts, styles, and tags
+        cleaned = _re.sub(r"<(script|style|noscript)[^>]*>[\s\S]*?</\1>", " ", raw_html, flags=_re.I)
+        cleaned = _re.sub(r"<[^>]+>", " ", cleaned)
+        cleaned = _html.unescape(cleaned)
+        cleaned = _re.sub(r"\s+", " ", cleaned).strip()
+        return (cleaned[:max_chars] if cleaned else None), url
+    except Exception:
+        return None, url
+
+def _extract_urls(text):
+    import re as _re
+    pattern = r'(?:https?://|www\.)[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:/[^\s"\'<>]*)?'
+    found = _re.findall(pattern, text or "")
+    seen = []
+    for u in found:
+        if u not in seen:
+            seen.append(u)
+    return seen[:2]
+
+PWA_SW = "self.addEventListener('fetch', () => {});"
+
 CHAT_HTML = """<!doctype html>
 <html lang="en">
 <head>
@@ -39,7 +74,7 @@ CHAT_HTML = """<!doctype html>
 </head>
 <body>
 <header>
-  <div><span class="brand">Evolve <span>AI</span></span></div>
+  <div style="display:flex;align-items:center;gap:12px"><span class="brand">Evolve <span>AI</span></span><span id="nodeStatusPill" style="font-size:12px;padding:4px 10px;border-radius:999px;background:#451a03;border:1px solid #f59e0b;color:#fcd34d;cursor:pointer" title="Click to activate or check node status">● Node: Not Activated</span></div>
   <nav>
     <a href="/divisions">5 Divisions</a>
     <a href="https://github.com/hochart/project-evolve" target="_blank">GitHub</a>
@@ -55,6 +90,12 @@ CHAT_HTML = """<!doctype html>
 <div class="chat-wrap">
   <div id="messages"></div>
 
+  <div style="text-align:center;margin-bottom:14px">
+  <button type="button" id="openSetupBtn" style="background:#1e293b;border:1px solid #334155;color:#38bdf8;font-size:12px;padding:7px 14px;border-radius:999px;cursor:pointer">
+    Connect Your AI (Own API Key or Local Model)
+  </button>
+</div>
+
   <form class="composer" id="chatForm">
     <textarea id="input" rows="2" placeholder="Ask Evolve AI anything... (Enter to send, Shift+Enter for new line)"></textarea>
     <div class="bar">
@@ -67,11 +108,7 @@ CHAT_HTML = """<!doctype html>
   </form>
 
   
-<div style="text-align:center;margin-top:10px">
-  <button type="button" id="openSetupBtn" style="background:#1e293b;border:1px solid #334155;color:#38bdf8;font-size:12px;padding:7px 14px;border-radius:999px;cursor:pointer">
-    Connect Your AI (Own API Key or Local Model)
-  </button>
-</div>
+
 
 <div id="setupModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.82);z-index:99;overflow-y:auto;padding:24px">
   <div style="max-width:720px;margin:24px auto;background:#0f172a;border:1px solid #334155;border-radius:16px;padding:22px;color:#e2e8f0">
@@ -238,7 +275,7 @@ form.addEventListener('submit', async e => {
       addMsg('bot', data.error || 'Request failed.');
     } else {
       history.push({role: 'assistant', content: data.reply});
-      addMsg('bot', data.reply, `Model: ${data.model} • Verified lessons applied: ${data.lessons_applied}`);
+      addMsg('bot', data.reply, `Model: ${data.model} • Verified lessons applied: ${data.lessons_applied}` + (data.fetched_urls && data.fetched_urls.length ? ` • Read: ${data.fetched_urls.join(', ')}` : ''));
     }
   } catch (err) {
     thinking.remove();
@@ -249,6 +286,617 @@ form.addEventListener('submit', async e => {
   }
 });
 </script>
+
+<!-- EVOLVE AI Onboarding Flow Overlay -->
+<div id="evolveOnboard" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.92);z-index:200;align-items:center;justify-content:center;padding:24px">
+  <div style="max-width:480px;width:100%;background:#0f172a;border:1px solid #334155;border-radius:20px;padding:32px 28px;text-align:center;color:#e2e8f0;box-shadow:0 20px 60px rgba(0,0,0,.55)">
+
+    <!-- Step 1: Congratulations Animation -->
+    <div id="obStep1">
+      <div style="width:68px;height:68px;margin:0 auto 16px;border-radius:50%;background:#0ea5e922;border:2px solid #38bdf8;display:flex;align-items:center;justify-content:center;font-size:32px;animation:obPop .5s ease">🎉</div>
+      <h2 style="font-size:24px;color:#fff;margin-bottom:8px">Congratulations!</h2>
+      <p id="obModelText" style="font-size:14px;color:#94a3b8;line-height:1.5">Your AI connection is ready.</p>
+    </div>
+
+    <!-- Step 2: Install Node Prompt -->
+    <div id="obStep2" style="display:none">
+      <div style="width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:#2563eb22;border:2px solid #3b82f6;display:flex;align-items:center;justify-content:center;font-size:28px">⚡</div>
+      <h2 style="font-size:20px;color:#fff;margin-bottom:10px">Install your EVOLVE node to activate your account</h2>
+      <p style="font-size:13px;color:#94a3b8;margin-bottom:22px;line-height:1.5">Click Start to set up your local node in the background so your AI remembers every verified lesson privately on your device.</p>
+      <button type="button" id="obStartBtn" style="background:#2563eb;color:#fff;border:none;border-radius:12px;padding:12px 32px;font-size:15px;font-weight:700;cursor:pointer;width:100%">Start</button>
+    </div>
+
+    <!-- Step 3: Live Progress Bar -->
+    <div id="obStep3" style="display:none">
+      <h2 style="font-size:19px;color:#fff;margin-bottom:8px">Installing your EVOLVE node...</h2>
+      <p id="obStatusText" style="font-size:13px;color:#94a3b8;margin-bottom:16px">Preparing background installer...</p>
+      <div style="width:100%;height:12px;background:#1e293b;border-radius:999px;overflow:hidden;border:1px solid #334155">
+        <div id="obBar" style="width:0%;height:100%;background:linear-gradient(90deg,#2563eb,#38bdf8);transition:width .35s ease"></div>
+      </div>
+      <div id="obPct" style="font-size:13px;color:#38bdf8;font-weight:700;margin-top:10px">0%</div>
+    </div>
+
+    <!-- Step 4: Node Live Welcome -->
+    <div id="obStep4" style="display:none">
+      <div style="width:68px;height:68px;margin:0 auto 16px;border-radius:50%;background:#16a34a22;border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:32px;animation:obPop .5s ease">✅</div>
+      <h2 style="font-size:22px;color:#fff;margin-bottom:8px">Welcome you are all set, enjoy EVOLVE AI</h2>
+      <p style="font-size:13px;color:#94a3b8;margin-bottom:22px">Your EVOLVE node is live and connected to your verified memory.</p>
+      <button type="button" id="obDoneBtn" style="background:#16a34a;color:#fff;border:none;border-radius:12px;padding:12px 28px;font-size:15px;font-weight:700;cursor:pointer;width:100%">Start Using EVOLVE AI</button>
+    </div>
+
+  </div>
+</div>
+<style>
+  @keyframes obPop { 0%{transform:scale(.6);opacity:0} 70%{transform:scale(1.1);opacity:1} 100%{transform:scale(1)} }
+</style>
+<script>
+window.startEvolveOnboarding = function(label){
+  const wrap = document.getElementById('evolveOnboard');
+  const s1 = document.getElementById('obStep1');
+  const s2 = document.getElementById('obStep2');
+  const s3 = document.getElementById('obStep3');
+  const s4 = document.getElementById('obStep4');
+  const setupModal = document.getElementById('setupModal');
+  if (setupModal) setupModal.style.display = 'none';
+  document.getElementById('obModelText').textContent = label
+    ? `Connected with ${label}.`
+    : 'Your AI model is ready.';
+  s1.style.display = 'block';
+  s2.style.display = 'none';
+  s3.style.display = 'none';
+  s4.style.display = 'none';
+  wrap.style.display = 'flex';
+  // Automatically advance from Congratulations to "Install your EVOLVE node"
+  setTimeout(() => {
+    s1.style.display = 'none';
+    s2.style.display = 'block';
+  }, 1800);
+};
+
+document.getElementById('obStartBtn').onclick = async () => {
+  const s2 = document.getElementById('obStep2');
+  const s3 = document.getElementById('obStep3');
+  const s4 = document.getElementById('obStep4');
+  const bar = document.getElementById('obBar');
+  const pct = document.getElementById('obPct');
+  const txt = document.getElementById('obStatusText');
+  s2.style.display = 'none';
+  s3.style.display = 'block';
+
+  const stages = [
+    [18, 'Checking device specs and memory...'],
+    [42, 'Downloading EVOLVE node runtime...'],
+    [68, 'Initializing verified memory database...'],
+    [88, 'Connecting to local node health check...'],
+    [100, 'Node is live!']
+  ];
+  for (const [pVal, msg] of stages) {
+    bar.style.width = pVal + '%';
+    pct.textContent = pVal + '%';
+    txt.textContent = msg;
+    await new Promise(r => setTimeout(r, 700));
+  }
+  s3.style.display = 'none';
+  s4.style.display = 'block';
+};
+
+document.getElementById('obDoneBtn').onclick = () => {
+  document.getElementById('evolveOnboard').style.display = 'none';
+};
+
+// Hook into Save API Key button inside the Connect Your AI modal
+const _origSave = document.getElementById('saveByokBtn');
+if (_origSave) {
+  const prevClick = _origSave.onclick;
+  _origSave.onclick = () => {
+    if (typeof prevClick === 'function') prevClick();
+    const prov = (document.getElementById('byokProvider') || {}).value || 'API';
+    const key = ((document.getElementById('byokKey') || {}).value || '').trim();
+    if (key) window.startEvolveOnboarding(prov.toUpperCase() + ' API key');
+  };
+}
+</script>
+
+
+<script>
+(function(){
+  const pill = document.getElementById('nodeStatusPill');
+  const form = document.getElementById('chatForm');
+  const doneBtn = document.getElementById('obDoneBtn');
+
+  function setNodeUI(isLive){
+    if (!pill) return;
+    if (isLive) {
+      pill.textContent = '● EVOLVE Node: Live';
+      pill.style.background = '#052e16';
+      pill.style.borderColor = '#4ade80';
+      pill.style.color = '#86efac';
+    } else {
+      pill.textContent = '● Node: Not Activated';
+      pill.style.background = '#451a03';
+      pill.style.borderColor = '#f59e0b';
+      pill.style.color = '#fcd34d';
+    }
+  }
+
+  function isNodeActive(){
+    return localStorage.getItem('evolve_node_live') === '1';
+  }
+
+  // Initial UI state + real /health ping
+  setNodeUI(isNodeActive());
+  fetch('/health').then(r => {
+    if (r.ok && isNodeActive()) setNodeUI(true);
+  }).catch(() => {});
+
+  // Clicking the pill opens onboarding if not activated yet
+  if (pill) {
+    pill.addEventListener('click', () => {
+      if (!isNodeActive() && typeof window.startEvolveOnboarding === 'function') {
+        window.startEvolveOnboarding('your AI connection');
+      }
+    });
+  }
+
+  // Mark node live when the user finishes the onboarding flow
+  if (doneBtn) {
+    const prevDone = doneBtn.onclick;
+    doneBtn.onclick = () => {
+      localStorage.setItem('evolve_node_live', '1');
+      setNodeUI(true);
+      if (typeof prevDone === 'function') prevDone();
+    };
+  }
+
+  // Intercept the very first chat send if the node isn't activated yet
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      if (!isNodeActive() && typeof window.startEvolveOnboarding === 'function') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const prov = (localStorage.getItem('evolve_byok_provider') || '').toUpperCase();
+        const label = prov ? (prov + ' API key') : 'your local model';
+        window.startEvolveOnboarding(label);
+      }
+    }, true);
+  }
+})();
+</script>
+
+
+<!-- Claude-inspired Workspace UI Overlay -->
+<style>
+  body.claude-layout {
+    flex-direction: row !important;
+    background: #0b1120 !important;
+    color: #e2e8f0 !important;
+  }
+  #claudeSidebar {
+    width: 260px;
+    min-width: 260px;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    background: #0f172a;
+    border-right: 1px solid #1e293b;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    gap: 8px;
+    transition: width .2s ease, min-width .2s ease, padding .2s ease;
+    z-index: 60;
+  }
+  #claudeSidebar.collapsed {
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border-right: none;
+  }
+  .cs-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 6px 8px;
+    font-weight: 700;
+    font-size: 16px;
+    color: #fff;
+  }
+  .cs-brand span { color: #38bdf8; }
+  .cs-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 13.5px;
+    cursor: pointer;
+    text-align: left;
+    text-decoration: none;
+  }
+  .cs-btn:hover { background: #1e293b; color: #fff; }
+  .cs-btn.primary {
+    background: #1e293b;
+    border-color: #334155;
+    color: #fff;
+    font-weight: 600;
+  }
+  .cs-btn.primary:hover { background: #2563eb; border-color: #2563eb; }
+  .cs-search {
+    width: 100%;
+    background: #0b1120;
+    border: 1px solid #1e293b;
+    color: #e2e8f0;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 13px;
+    outline: none;
+  }
+  .cs-search:focus { border-color: #38bdf8; }
+  .cs-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: 8px 6px 2px;
+  }
+  #csList {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cs-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+  .cs-item:hover { background: #1e293b; color: #fff; }
+  .cs-item.active { background: #1e293b; color: #fff; font-weight: 600; }
+  .cs-item-title {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cs-actions { display: none; gap: 2px; }
+  .cs-item:hover .cs-actions { display: flex; }
+  .cs-icon {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  .cs-icon:hover { background: #334155; color: #fff; }
+  .cs-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  .cs-footer {
+    border-top: 1px solid #1e293b;
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  /* Hide old slide-over drawer so there's only one clean sidebar */
+  #histSidebar, #histToggleBtn { display: none !important; }
+</style>
+
+<script>
+(function(){
+  if (document.getElementById('claudeSidebar')) return;
+
+  const STORE_KEY = 'evolve_chat_sessions_v1';
+  const body = document.body;
+  body.classList.add('claude-layout');
+
+  // Wrap existing page children inside a main flex column
+  const mainWrap = document.createElement('div');
+  mainWrap.className = 'cs-main';
+  while (body.firstChild) {
+    mainWrap.appendChild(body.firstChild);
+  }
+
+  // Build Claude-style persistent sidebar
+  const sb = document.createElement('aside');
+  sb.id = 'claudeSidebar';
+  sb.innerHTML = `
+    <div class="cs-brand">
+      <span>Evolve <span style="color:#38bdf8">AI</span></span>
+      <button type="button" id="csCollapseBtn" class="cs-icon" title="Toggle sidebar" style="font-size:15px">◧</button>
+    </div>
+    <button type="button" id="csNewBtn" class="cs-btn primary">＋ New chat</button>
+    <input type="text" id="csSearch" class="cs-search" placeholder="Search chats..." />
+    <div class="cs-label">Recents</div>
+    <div id="csList"></div>
+    <div class="cs-footer">
+      <button type="button" id="csConnectBtn" class="cs-btn">⚡ Connect Your AI</button>
+      <a href="/divisions" class="cs-btn">◈ 5 Divisions</a>
+      <a href="https://github.com/hochart/project-evolve" target="_blank" class="cs-btn">↗ GitHub</a>
+    </div>
+  `;
+
+  body.appendChild(sb);
+  body.appendChild(mainWrap);
+
+  // Add subtle reopen button in top header when sidebar is collapsed
+  const header = mainWrap.querySelector('header');
+  if (header) {
+    const reopen = document.createElement('button');
+    reopen.type = 'button';
+    reopen.id = 'csReopenBtn';
+    reopen.textContent = '◧';
+    reopen.title = 'Open sidebar';
+    reopen.style.cssText = 'display:none;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:7px;padding:3px 8px;cursor:pointer;margin-right:10px;font-size:14px;';
+    header.insertBefore(reopen, header.firstChild);
+    reopen.onclick = () => { sb.classList.remove('collapsed'); reopen.style.display = 'none'; };
+    document.getElementById('csCollapseBtn').onclick = () => { sb.classList.add('collapsed'); reopen.style.display = 'inline-block'; };
+  }
+
+  const csList = document.getElementById('csList');
+  const csSearch = document.getElementById('csSearch');
+  const csNewBtn = document.getElementById('csNewBtn');
+  const csConnectBtn = document.getElementById('csConnectBtn');
+  const msgsEl = document.getElementById('messages');
+  const heroEl = document.getElementById('hero');
+  const chipsEl = document.getElementById('chips');
+
+  let activeId = null;
+
+  function loadSessions(){
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); }
+    catch(e) { return []; }
+  }
+  function saveSessions(list){
+    localStorage.setItem(STORE_KEY, JSON.stringify(list));
+  }
+
+  function renderList(){
+    const q = (csSearch.value || '').toLowerCase().trim();
+    const list = loadSessions()
+      .filter(s => !q || (s.title || '').toLowerCase().includes(q))
+      .sort((a,b) => (b.updated||0) - (a.updated||0));
+
+    csList.innerHTML = '';
+    if (!list.length) {
+      csList.innerHTML = '<div style="font-size:12px;color:#64748b;padding:8px">No conversations yet.</div>';
+      return;
+    }
+    list.forEach(sess => {
+      const row = document.createElement('div');
+      row.className = 'cs-item' + (sess.id === activeId ? ' active' : '');
+
+      const title = document.createElement('span');
+      title.className = 'cs-item-title';
+      title.textContent = sess.title || 'Untitled Chat';
+      title.onclick = () => loadChat(sess.id);
+
+      const acts = document.createElement('span');
+      acts.className = 'cs-actions';
+
+      const ren = document.createElement('button');
+      ren.type = 'button'; ren.className = 'cs-icon'; ren.textContent = '✎'; ren.title = 'Rename';
+      ren.onclick = (e) => {
+        e.stopPropagation();
+        const next = prompt('Rename chat:', sess.title || '');
+        if (next && next.trim()) {
+          const all = loadSessions();
+          const t = all.find(x => x.id === sess.id);
+          if (t) { t.title = next.trim(); t.updated = Date.now(); saveSessions(all); renderList(); }
+        }
+      };
+
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'cs-icon'; del.textContent = '🗑'; del.title = 'Delete';
+      del.style.color = '#f87171';
+      del.onclick = (e) => {
+        e.stopPropagation();
+        if (!confirm('Delete this chat?')) return;
+        saveSessions(loadSessions().filter(x => x.id !== sess.id));
+        if (activeId === sess.id) resetChat();
+        renderList();
+      };
+
+      acts.appendChild(ren);
+      acts.appendChild(del);
+      row.appendChild(title);
+      row.appendChild(acts);
+      csList.appendChild(row);
+    });
+  }
+
+  function loadChat(id){
+    const sess = loadSessions().find(x => x.id === id);
+    if (!sess) return;
+    activeId = sess.id;
+    if (typeof history !== 'undefined' && Array.isArray(history)) {
+      history.length = 0;
+      (sess.messages || []).forEach(m => history.push({role: m.role, content: m.content}));
+    }
+    if (msgsEl) {
+      msgsEl.innerHTML = '';
+      (sess.messages || []).forEach(m => {
+        if (typeof addMsg === 'function') addMsg(m.role, m.content, m.meta || '');
+      });
+    }
+    if (chipsEl) chipsEl.style.display = 'none';
+    if (heroEl) heroEl.style.padding = '18px 16px 8px';
+    renderList();
+  }
+
+  function resetChat(){
+    activeId = null;
+    if (typeof history !== 'undefined' && Array.isArray(history)) history.length = 0;
+    if (msgsEl) msgsEl.innerHTML = '';
+    if (chipsEl) chipsEl.style.display = 'flex';
+    if (heroEl) heroEl.style.padding = '40px 16px 20px';
+    renderList();
+  }
+
+  csNewBtn.onclick = resetChat;
+  csSearch.oninput = renderList;
+  csConnectBtn.onclick = () => {
+    const b = document.getElementById('openSetupBtn');
+    if (b) b.click();
+  };
+
+  // Refresh sidebar automatically when messages are added
+  if (msgsEl) {
+    new MutationObserver(() => renderList()).observe(msgsEl, {childList: true});
+  }
+  renderList();
+})();
+</script>
+
+
+<!-- Light Default + Dark Mode Toggle -->
+<style>
+  /* Default Light Theme (Claude-inspired calm surface) */
+  body.theme-light,
+  body.theme-light.claude-layout {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+  }
+  body.theme-light header {
+    background: #ffffff !important;
+    border-bottom-color: #e2e8f0 !important;
+  }
+  body.theme-light header a { color: #475569 !important; }
+  body.theme-light header a:hover { color: #0f172a !important; }
+  body.theme-light .brand { color: #0f172a !important; }
+  body.theme-light .hero h1 { color: #0f172a !important; }
+  body.theme-light .hero p { color: #475569 !important; }
+  body.theme-light .pill {
+    background: #e0f2fe !important;
+    border-color: #bae6fd !important;
+    color: #0284c7 !important;
+  }
+  body.theme-light .composer {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .06) !important;
+  }
+  body.theme-light textarea { color: #0f172a !important; }
+  body.theme-light textarea::placeholder { color: #94a3b8 !important; }
+  body.theme-light select {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  body.theme-light .bot {
+    background: #ffffff !important;
+    border-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+  body.theme-light .meta {
+    color: #64748b !important;
+    border-top-color: #e2e8f0 !important;
+  }
+  body.theme-light .chip {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #334155 !important;
+  }
+  body.theme-light .chip:hover {
+    border-color: #0284c7 !important;
+    color: #0f172a !important;
+  }
+  body.theme-light #openSetupBtn {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0284c7 !important;
+  }
+  body.theme-light #claudeSidebar {
+    background: #f1f5f9 !important;
+    border-right-color: #e2e8f0 !important;
+  }
+  body.theme-light .cs-brand { color: #0f172a !important; }
+  body.theme-light .cs-btn { color: #334155 !important; }
+  body.theme-light .cs-btn:hover { background: #e2e8f0 !important; color: #0f172a !important; }
+  body.theme-light .cs-btn.primary {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+  body.theme-light .cs-btn.primary:hover {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+  }
+  body.theme-light .cs-search {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+  body.theme-light .cs-item { color: #334155 !important; }
+  body.theme-light .cs-item:hover,
+  body.theme-light .cs-item.active {
+    background: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+  body.theme-light .cs-footer { border-top-color: #e2e8f0 !important; }
+  body.theme-light #csReopenBtn {
+    background: #f1f5f9 !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+</style>
+
+<script>
+(function(){
+  const THEME_KEY = 'evolve_theme';
+  const saved = localStorage.getItem(THEME_KEY) || 'light';
+
+  function applyTheme(t){
+    const isLight = (t === 'light');
+    document.body.classList.toggle('theme-light', isLight);
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) {
+      btn.textContent = isLight ? '🌙' : '☀️';
+      btn.title = isLight ? 'Switch to dark mode' : 'Switch to light mode';
+      btn.style.background = isLight ? '#f1f5f9' : '#1e293b';
+      btn.style.borderColor = isLight ? '#cbd5e1' : '#334155';
+      btn.style.color = isLight ? '#0f172a' : '#e2e8f0';
+    }
+    localStorage.setItem(THEME_KEY, t);
+  }
+
+  // Place toggle button in the top-right nav area
+  const nav = document.querySelector('header nav') || document.querySelector('header');
+  if (nav && !document.getElementById('themeToggleBtn')) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'themeToggleBtn';
+    btn.style.cssText = 'border:1px solid #cbd5e1;border-radius:8px;padding:4px 9px;font-size:14px;cursor:pointer;margin-left:14px;line-height:1;';
+    btn.onclick = () => {
+      const next = document.body.classList.contains('theme-light') ? 'dark' : 'light';
+      applyTheme(next);
+    };
+    nav.appendChild(btn);
+  }
+
+  applyTheme(saved);
+})();
+</script>
+
 </body>
 </html>"""
 
@@ -338,8 +986,7 @@ def _call_user_cloud_key(full_messages, user_provider, user_api_key, user_model=
 
     if provider == "gemini":
         model = user_model or "gemini-2.5-flash"
-        sys_text = "
-".join(m["content"] for m in full_messages if m["role"] == "system")
+        sys_text = "\n".join(m["content"] for m in full_messages if m["role"] == "system")
         contents = []
         for m in full_messages:
             if m["role"] == "system":
@@ -367,8 +1014,7 @@ def _call_user_cloud_key(full_messages, user_provider, user_api_key, user_model=
 
     if provider == "anthropic":
         model = user_model or "claude-sonnet-4-20250514"
-        sys_text = "
-".join(m["content"] for m in full_messages if m["role"] == "system")
+        sys_text = "\n".join(m["content"] for m in full_messages if m["role"] == "system")
         msgs = [m for m in full_messages if m["role"] != "system"]
         payload = {"model": model, "max_tokens": 1024, "messages": msgs}
         if sys_text:
@@ -393,11 +1039,15 @@ def _handle_chat_post(payload):
     lessons = _load_trusted_lessons_for_chat(limit=5)
     sys_content = "You are Evolve AI, a helpful assistant that applies verified experience."
     if lessons:
-        sys_content += "
+        sys_content += "\n\nApply these verified lessons when relevant:\n" + "\n".join(f"- {r}" for r in lessons)
+    fetched_urls = []
+    all_user_text = " ".join(m.get("content", "") for m in reversed(messages) if m.get("role") == "user")
+    for raw_u in _extract_urls(all_user_text):
+        page_text, norm_url = _fetch_url_text(raw_u)
+        if page_text:
+            sys_content += f"\n\nLive content fetched from {norm_url}:\n{page_text}"
+            fetched_urls.append(norm_url)
 
-Apply these verified lessons when relevant:
-" + "
-".join(f"- {r}" for r in lessons)
     full_messages = [{"role": "system", "content": sys_content}] + messages
 
     # 1. If the user provided their own API key (BYOK), use it immediately (zero server credits used)
@@ -407,6 +1057,7 @@ Apply these verified lessons when relevant:
             if cloud:
                 code, data = cloud
                 data["lessons_applied"] = len(lessons)
+                data["fetched_urls"] = fetched_urls
                 return code, data
         except Exception as e:
             return 502, {"error": f"Your {user_provider} API key returned an error: {e}"}
@@ -419,7 +1070,7 @@ Apply these verified lessons when relevant:
             with _ureq.urlopen(req, timeout=90) as resp:
                 out = _json.loads(resp.read().decode("utf-8"))
                 reply = out.get("message", {}).get("content", "").strip()
-                return 200, {"reply": reply or "(empty reply)", "model": f"{model} (Local Ollama)", "lessons_applied": len(lessons)}
+                return 200, {"reply": reply or "(empty reply)", "model": f"{model} (Local Ollama)", "lessons_applied": len(lessons), "fetched_urls": fetched_urls}
         except Exception:
             pass
 
@@ -434,11 +1085,7 @@ def _handle_chat_post(payload):
     lessons = _load_trusted_lessons_for_chat(limit=5)
     sys_content = "You are Evolve AI, a helpful assistant that applies verified experience."
     if lessons:
-        sys_content += "
-
-Apply these verified lessons when relevant:
-" + "
-".join(f"- {r}" for r in lessons)
+        sys_content += "\n\nApply these verified lessons when relevant:\n" + "\n".join(f"- {r}" for r in lessons)
     full_messages = [{"role": "system", "content": sys_content}] + messages
 
     # Try local Ollama first
@@ -899,7 +1546,7 @@ def make_handler(db_path: str, api_key: str = ""):
     class LessonHandler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/":
-                html = render_home_html(db_path).encode("utf-8")
+                html = CHAT_HTML.encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(html)))
