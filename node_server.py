@@ -1,3 +1,111 @@
+
+def _load_divisions_snapshot():
+    import sqlite3, json
+    from pathlib import Path
+    base = Path(__file__).parent
+    snap = {
+        "div1_router": {"arms": 0, "total_runs": 0, "top_arm": None},
+        "div2_repo": {"status": "no_run", "changed_files": []},
+        "div3_memory": {"trusted": 0, "probationary": 0, "demoted": 0, "lessons": []},
+        "div4_verifier": {"badge": "UNVERIFIED", "ood_passed": None, "diff_sha256": None},
+        "div5_efficiency": {"tier": "unknown", "ram_gb": 0, "models": [], "arms": []},
+    }
+    try:
+        from router import ARMS
+        snap["div1_router"]["arms"] = len(ARMS)
+    except Exception:
+        pass
+    rdb = base / "routing_log.db"
+    if rdb.exists():
+        with sqlite3.connect(rdb) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute("""
+                SELECT arm_id, COUNT(*) AS runs,
+                       ROUND(AVG(passed) * 100, 1) AS pass_rate_pct,
+                       ROUND(AVG(latency_sec), 2) AS avg_latency_sec,
+                       ROUND(AVG(tokens_used), 0) AS avg_tokens,
+                       ROUND(AVG(passed) / MAX(AVG(latency_sec), 0.1), 3) AS pass_per_sec
+                FROM routing_log GROUP BY arm_id ORDER BY pass_per_sec DESC
+            """).fetchall()
+            arms = [dict(r) for r in rows]
+            snap["div5_efficiency"]["arms"] = arms
+            snap["div1_router"]["total_runs"] = sum(a["runs"] for a in arms)
+            if arms:
+                snap["div1_router"]["top_arm"] = arms[0]["arm_id"]
+    rep = base / "verification_report.json"
+    if rep.exists():
+        try:
+            d = json.loads(rep.read_text(encoding="utf-8"))
+            snap["div2_repo"] = {"status": d.get("status"), "changed_files": d.get("changed_files", [])}
+            sv = d.get("scientific_verification") or {}
+            snap["div4_verifier"] = {
+                "badge": sv.get("badge", d.get("status", "UNVERIFIED")),
+                "ood_passed": (sv.get("ood_check") or {}).get("passed"),
+                "diff_sha256": sv.get("diff_sha256"),
+            }
+        except Exception:
+            pass
+    mdb = base / "memory_trust.db"
+    if mdb.exists():
+        with sqlite3.connect(mdb) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute("SELECT lesson_id, status, trust_score, times_helped, times_applied, regression_passed, general_rule FROM lesson_trust ORDER BY trust_score DESC").fetchall()
+            lessons = [dict(r) for r in rows]
+            snap["div3_memory"]["lessons"] = lessons
+            for l in lessons:
+                k = l.get("status", "probationary")
+                if k in snap["div3_memory"]:
+                    snap["div3_memory"][k] += 1
+    npf = base / "node_profile.json"
+    if npf.exists():
+        try:
+            d = json.loads(npf.read_text(encoding="utf-8"))
+            rec = d.get("node_recommendation") or {}
+            snap["div5_efficiency"]["tier"] = rec.get("tier", "unknown")
+            snap["div5_efficiency"]["ram_gb"] = d.get("ram_gb", 0)
+            snap["div5_efficiency"]["models"] = d.get("installed_ollama_models", [])
+        except Exception:
+            pass
+    return snap
+
+DIVISIONS_HTML = """<!doctype html>
+<html><head><meta charset="utf-8"><title>Evolution AI — 5 Divisions</title>
+<style>
+body{font-family:-apple-system,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px;}
+h1{margin:0 0 6px;font-size:24px;} .sub{color:#94a3b8;margin-bottom:20px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:24px;}
+.card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:16px;}
+.card h3{margin:0 0 8px;font-size:14px;color:#38bdf8;text-transform:uppercase;letter-spacing:.04em;}
+.big{font-size:18px;font-weight:700;margin-bottom:4px;overflow-wrap:anywhere;word-break:break-word;line-height:1.25;} .muted{color:#94a3b8;font-size:13px;}
+table{width:100%;border-collapse:collapse;background:#1e293b;border-radius:10px;overflow:hidden;margin-bottom:20px;}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #334155;font-size:13px;}
+th{background:#0f172a;color:#94a3b8;}
+button{background:#0ea5e9;color:#fff;border:none;border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:600;}
+</style></head><body>
+<h1>Evolution AI — Live 5-Division Dashboard</h1>
+<div class="sub">Real-time telemetry from routing_log.db, verification_report.json, memory_trust.db, and node_profile.json</div>
+<div class="grid" id="cards"></div>
+<button onclick="refreshProfile()">Refresh Node Profile</button>
+<h3>Division 5 — Routing Arm Efficiency</h3>
+<table id="arms"><thead><tr><th>Arm</th><th>Runs</th><th>Pass %</th><th>Avg Latency (s)</th><th>Avg Tokens</th><th>Pass/sec</th></tr></thead><tbody></tbody></table>
+<h3>Division 3 — Memory Trust & Regression Gate</h3>
+<table id="lessons"><thead><tr><th>ID</th><th>Status</th><th>Trust</th><th>Helped / Applied</th><th>Regression</th><th>Rule</th></tr></thead><tbody></tbody></table>
+<script>
+async function load(){
+  const d = await (await fetch('/api/divisions')).json();
+  document.getElementById('cards').innerHTML = `
+    <div class="card"><h3>1. Intelligence Architecture</h3><div class="big">${d.div1_router.arms} Arms</div><div class="muted">${d.div1_router.total_runs} runs · Top: ${d.div1_router.top_arm||'—'}</div></div>
+    <div class="card"><h3>2. Autonomous Engineering</h3><div class="big">${d.div2_repo.status}</div><div class="muted">Changed: ${(d.div2_repo.changed_files||[]).join(', ')||'—'}</div></div>
+    <div class="card"><h3>3. Learning & Memory</h3><div class="big">${d.div3_memory.trusted} Trusted</div><div class="muted">${d.div3_memory.probationary} probationary · ${d.div3_memory.demoted} demoted</div></div>
+    <div class="card"><h3>4. Scientific Integrity</h3><div class="big">${d.div4_verifier.badge}</div><div class="muted">OOD: ${d.div4_verifier.ood_passed} · SHA: ${d.div4_verifier.diff_sha256||'—'}</div></div>
+    <div class="card"><h3>5. Efficiency & Node</h3><div class="big">${d.div5_efficiency.tier}</div><div class="muted">${d.div5_efficiency.ram_gb} GB RAM · ${d.div5_efficiency.models.length} models</div></div>`;
+  document.querySelector('#arms tbody').innerHTML = (d.div5_efficiency.arms||[]).map(a=>`<tr><td>${a.arm_id}</td><td>${a.runs}</td><td>${a.pass_rate_pct}%</td><td>${a.avg_latency_sec}</td><td>${a.avg_tokens}</td><td>${a.pass_per_sec}</td></tr>`).join('') || '<tr><td colspan="6">No runs yet</td></tr>';
+  document.querySelector('#lessons tbody').innerHTML = (d.div3_memory.lessons||[]).map(l=>`<tr><td>${l.lesson_id}</td><td>${l.status}</td><td>${l.trust_score}</td><td>${l.times_helped}/${l.times_applied}</td><td>${l.regression_passed?'PASS':'FAIL'}</td><td>${l.general_rule}</td></tr>`).join('') || '<tr><td colspan="6">No lessons yet</td></tr>';
+}
+async function refreshProfile(){ await fetch('/api/node/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}); load(); }
+load();
+</script></body></html>"""
+
 import argparse
 import json
 import os
@@ -77,6 +185,7 @@ def render_home_html(db_path: str) -> str:
     <div class="nav-links">
       <a href="#how">How It Works</a>
       <a href="#join">Why Join</a>
+          <a href="/divisions">5 Divisions</a>
       <a href="/dashboard" class="btn">Open Node Dashboard</a>
     </div>
   </nav>
@@ -348,6 +457,19 @@ def make_handler(db_path: str, api_key: str = ""):
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
                 self.wfile.write(payload)
+            elif self.path == "/api/divisions":
+                self._send_json(200, _load_divisions_snapshot())
+            elif self.path == "/api/efficiency":
+                self._send_json(200, _load_divisions_snapshot()["div5_efficiency"])
+            elif self.path == "/api/memory/lessons":
+                self._send_json(200, _load_divisions_snapshot()["div3_memory"])
+            elif self.path == "/divisions":
+                body_html = DIVISIONS_HTML.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body_html)))
+                self.end_headers()
+                self.wfile.write(body_html)
             elif self.path == "/health":
                 self.send_response(200)
                 self.end_headers()
@@ -376,6 +498,13 @@ def make_handler(db_path: str, api_key: str = ""):
                 self._send_json(400, {"error": f"Invalid JSON: {e}"})
                 return
 
+            if self.path == "/api/node/profile":
+                import efficiency, json
+                from pathlib import Path
+                prof = efficiency.build_node_profile()
+                (Path(__file__).parent / "node_profile.json").write_text(json.dumps(prof, indent=2), encoding="utf-8")
+                self._send_json(200, prof)
+                return
             if self.path == "/api/pull":
                 peer_url = (body.get("url") or "").strip().rstrip("/")
                 if not peer_url:
