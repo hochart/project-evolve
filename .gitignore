@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+*.db
+.env
+.env.local
+lessons_export.json
+peer_memory.db
+.DS_Store
