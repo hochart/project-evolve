@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: evolve-ai-node
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 node_server.py serve --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
