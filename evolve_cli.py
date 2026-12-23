@@ -53,12 +53,16 @@ def solve_file(
         ok, tb = run_pytest_sandbox(code, test_code)
 
         if ok:
+            if use_memory and rules:
+                memory.record_outcome([r["id"] for r in rules], helped=True)
             print(f"  [PASS] Attempt {attempt}/{max_retries} ({mode_label})")
             if out_path:
                 Path(out_path).write_text(code.strip() + "\n", encoding="utf-8")
                 print(f"  -> Wrote verified solution to {out_path}")
             return True
 
+        if use_memory and rules:
+            memory.record_outcome([r["id"] for r in rules], helped=False)
         print(f"  [FAIL] Attempt {attempt}/{max_retries}")
         last_code = code
         last_error = tb

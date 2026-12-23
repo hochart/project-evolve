@@ -31,6 +31,11 @@ class FailureMemory:
                 )
                 """
             )
+            for col in ("times_injected", "times_helped", "times_failed"):
+                try:
+                    conn.execute(f"ALTER TABLE lessons ADD COLUMN {col} INTEGER DEFAULT 0")
+                except sqlite3.OperationalError:
+                    pass
             conn.commit()
 
     @staticmethod
@@ -124,3 +129,33 @@ class FailureMemory:
 
         Path(output_path).write_text(json.dumps(data, indent=2), encoding="utf-8")
         return len(data)
+
+    def record_outcome(self, lesson_ids: list[str], helped: bool, demote_after: int = 5):
+        if not lesson_ids:
+            return
+        with sqlite3.connect(self.db_path) as conn:
+            for lid in lesson_ids:
+                if helped:
+                    conn.execute(
+                        "UPDATE lessons SET times_injected = times_injected + 1, times_helped = times_helped + 1 WHERE id = ?",
+                        (lid,),
+                    )
+                else:
+                    conn.execute(
+                        "UPDATE lessons SET times_injected = times_injected + 1, times_failed = times_failed + 1 WHERE id = ?",
+                        (lid,),
+                    )
+                    conn.execute(
+                        "UPDATE lessons SET status = 'quarantined' WHERE id = ? AND times_failed >= ? AND times_helped = 0",
+                        (lid, demote_after),
+                    )
+            conn.commit()
+
+    def get_telemetry_summary(self) -> list[dict]:
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT id, task_id, status, times_injected, times_helped, times_failed FROM lessons ORDER BY times_helped DESC, times_injected DESC"
+            ).fetchall()
+            return [dict(r) for r in rows]
+
