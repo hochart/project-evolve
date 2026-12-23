@@ -21,9 +21,19 @@ def solve_file(
     max_retries: int,
     learn: bool,
     db_path: str,
+    context_paths: list[str] | None = None,
 ):
     test_code = Path(test_path).read_text(encoding="utf-8")
     memory = FailureMemory(db_path=db_path)
+
+    context_chunks = []
+    for cp in (context_paths or []):
+        cpath = Path(cp)
+        if cpath.exists():
+            snippet = cpath.read_text(encoding="utf-8")[:6000]
+            context_chunks.append(f"### Context file: {cpath.name}\n```python\n{snippet}\n```")
+    context_block = ("\n\n" + "\n\n".join(context_chunks)) if context_chunks else ""
+
 
     last_code = ""
     last_error = ""
@@ -41,7 +51,7 @@ def solve_file(
         )
 
         full_prompt = (
-            f"{prompt}{rules_block}{error_block}\n\n"
+            f"{prompt}{context_block}{rules_block}{error_block}\n\n"
             "Do NOT include top-level print() calls or example tests.\n"
             "Return ONLY Python code inside a ```python``` block."
         )
@@ -99,10 +109,12 @@ def main():
     parser.add_argument("--retries", type=int, default=3, help="Max attempts")
     parser.add_argument("--learn", action="store_true", help="Invoke Meta-Critic on final failure")
     parser.add_argument("--db", default="evolve_memory.db", help="Failure memory SQLite path")
+    parser.add_argument("--context", default="", help="Comma-separated paths to context files")
     args = parser.parse_args()
 
     tags = [t.strip() for t in args.tags.split(",") if t.strip()]
-    solve_file(args.prompt, args.test, args.out, args.model, tags, args.retries, args.learn, args.db)
+    context_paths = [c.strip() for c in args.context.split(",") if c.strip()]
+    solve_file(args.prompt, args.test, args.out, args.model, tags, args.retries, args.learn, args.db, context_paths)
 
 
 if __name__ == "__main__":
