@@ -1,4 +1,27 @@
 
+PWA_MANIFEST = """{
+  "name": "Evolve AI",
+  "short_name": "Evolve AI",
+  "start_url": "/divisions",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230ea5e9'/%3E%3Ctext x='96' y='128' font-family='sans-serif' font-size='96' font-weight='bold' text-anchor='middle' fill='%23ffffff'%3EE%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}"""
+
+PWA_SW = """self.addEventListener('install', e => self.skipWaiting());
+self.addEventListener('activate', e => self.clients.claim());
+self.addEventListener('fetch', e => {});"""
+
+PWA_HEAD = '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0f172a"><link rel="manifest" href="/manifest.json"><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").catch(()=>{});}</script>'
+
+
 def _load_divisions_snapshot():
     import sqlite3, json
     from pathlib import Path
@@ -470,6 +493,20 @@ def make_handler(db_path: str, api_key: str = ""):
                 self.send_header("Content-Length", str(len(body_html)))
                 self.end_headers()
                 self.wfile.write(body_html)
+            elif self.path == "/manifest.json":
+                data = PWA_MANIFEST.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/manifest+json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            elif self.path == "/sw.js":
+                data = PWA_SW.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/javascript")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
             elif self.path == "/health":
                 self.send_response(200)
                 self.end_headers()
