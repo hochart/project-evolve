@@ -19,6 +19,139 @@ def load_active_lessons(db_path: str) -> list[dict]:
 
 
 
+
+def render_home_html(db_path: str) -> str:
+    with sqlite3.connect(db_path) as conn:
+        total = conn.execute("SELECT COUNT(*) FROM lessons").fetchone()[0]
+        active = conn.execute("SELECT COUNT(*) FROM lessons WHERE status = 'active'").fetchone()[0]
+        helped = conn.execute("SELECT COALESCE(SUM(times_helped), 0) FROM lessons").fetchone()[0]
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Evolve AI — The Memory Layer That Makes AI Smarter Every Day</title>
+<style>
+  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; line-height: 1.6; }}
+  .wrap {{ max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }}
+  nav {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 44px; }}
+  .brand {{ font-weight: 800; font-size: 19px; letter-spacing: -0.02em; color: #f8fafc; }}
+  .brand span {{ color: #38bdf8; }}
+  .nav-links a {{ color: #cbd5e1; text-decoration: none; margin-left: 18px; font-size: 14px; font-weight: 500; }}
+  .nav-links a.btn {{ background: #2563eb; color: #fff; padding: 8px 14px; border-radius: 8px; }}
+  .hero {{ text-align: center; padding: 16px 0 36px; }}
+  .pill {{ display: inline-block; background: #1e293b; border: 1px solid #334155; color: #38bdf8; font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 99px; margin-bottom: 18px; }}
+  h1 {{ font-size: 42px; line-height: 1.15; margin: 0 0 18px; color: #f8fafc; letter-spacing: -0.03em; }}
+  .lead {{ font-size: 19px; color: #94a3b8; max-width: 700px; margin: 0 auto 28px; }}
+  .cta-row {{ display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }}
+  .cta {{ background: #2563eb; color: #fff; text-decoration: none; font-weight: 600; padding: 13px 24px; border-radius: 10px; font-size: 15px; }}
+  .cta.secondary {{ background: #1e293b; border: 1px solid #334155; color: #e2e8f0; }}
+  .compare {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin: 36px 0 44px; }}
+  .cbox {{ border-radius: 14px; padding: 22px; border: 1px solid #334155; background: #1e293b; }}
+  .cbox.evolve {{ background: linear-gradient(145deg, #0b1930, #1e293b); border-color: #2563eb; }}
+  .cbox h3 {{ margin: 0 0 10px; font-size: 18px; color: #f8fafc; }}
+  .cbox ul {{ margin: 0; padding-left: 18px; color: #cbd5e1; font-size: 14px; }}
+  .cbox li {{ margin-bottom: 8px; }}
+  .stats {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 28px 0 44px; }}
+  .stat {{ background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; text-align: center; }}
+  .stat .num {{ font-size: 30px; font-weight: 800; color: #38bdf8; }}
+  .stat .lbl {{ font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }}
+  h2 {{ font-size: 26px; margin: 40px 0 14px; color: #f8fafc; text-align: center; }}
+  .sub-h2 {{ text-align: center; color: #94a3b8; max-width: 660px; margin: 0 auto 24px; font-size: 15px; }}
+  .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }}
+  .card {{ background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; }}
+  .card h3 {{ margin: 0 0 8px; font-size: 16px; color: #f8fafc; }}
+  .card p {{ margin: 0; font-size: 14px; color: #cbd5e1; }}
+  .join {{ margin-top: 48px; background: linear-gradient(135deg, #1e293b, #0b1220); border: 1px solid #334155; border-radius: 14px; padding: 32px 24px; text-align: center; }}
+  .join h2 {{ margin-top: 0; }}
+  .join p {{ color: #94a3b8; max-width: 620px; margin: 8px auto 22px; }}
+  footer {{ margin-top: 44px; text-align: center; font-size: 13px; color: #64748b; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="brand">Evolve <span>AI</span></div>
+    <div class="nav-links">
+      <a href="#how">How It Works</a>
+      <a href="#join">Why Join</a>
+      <a href="/dashboard" class="btn">Open Node Dashboard</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="pill">Beyond ChatGPT, Gemini &amp; Grok</div>
+    <h1>Today's AI is brilliant.<br/>Evolve AI gives it <em>experience</em>.</h1>
+    <p class="lead">
+      ChatGPT, Gemini, and Grok are like genius students who wake up with amnesia every morning.
+      <strong>Evolve AI is the next generation:</strong> whenever a mistake gets fixed and proven to work,
+      Evolve saves the lesson—so your AI (and everyone else's) stops repeating it forever.
+    </p>
+    <div class="cta-row">
+      <a class="cta" href="/dashboard">See Your Live Node</a>
+      <a class="cta secondary" href="https://github.com/hochart/project-evolve" target="_blank">Join on GitHub</a>
+    </div>
+  </section>
+
+  <div class="compare">
+    <div class="cbox">
+      <h3>Today's AI (GPT, Gemini, Grok)</h3>
+      <ul>
+        <li>Great at talking, guessing, and starting fresh</li>
+        <li>Forgets the lesson as soon as you close the chat</li>
+        <li>Repeats the same mistakes across millions of users</li>
+        <li>Locked inside one giant company's servers</li>
+      </ul>
+    </div>
+    <div class="cbox evolve">
+      <h3>Next-Gen: Evolve AI</h3>
+      <ul>
+        <li>Works <strong>with</strong> any AI model you choose</li>
+        <li>Remembers every proven fix as a permanent lesson</li>
+        <li>Tests every lesson automatically before trusting it</li>
+        <li>Runs privately on your own computer—owned by you</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num">{total}</div><div class="lbl">Lessons Learned</div></div>
+    <div class="stat"><div class="num" style="color:#4ade80">{active}</div><div class="lbl">Proven &amp; Active</div></div>
+    <div class="stat"><div class="num">{helped}</div><div class="lbl">Repeat Mistakes Stopped</div></div>
+  </div>
+
+  <h2 id="how">How It Works (In Plain English)</h2>
+  <p class="sub-h2">No AI jargon required. Every node in Evolve AI follows three simple steps.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>1. Learn From Real Mistakes</h3>
+      <p>When an AI gets something wrong and finally finds the real fix, Evolve captures the exact lesson in a tiny, reusable note.</p>
+    </div>
+    <div class="card">
+      <h3>2. Prove It Actually Works</h3>
+      <p>We never rely on hype or rumors. Before your node accepts any lesson, it runs a real check on your own computer to prove the fix passes.</p>
+    </div>
+    <div class="card">
+      <h3>3. Share the Breakthrough</h3>
+      <p>Solve a problem once, and everyone connected to the network benefits. Even when newer AI models come out, your proven memory moves right with you.</p>
+    </div>
+  </div>
+
+  <section class="join" id="join">
+    <h2>Be part of the AI memory people actually own.</h2>
+    <p>
+      Big AI companies want to rent you intelligence forever. Evolve AI lets you build, verify,
+      and keep a growing brain of proven knowledge that gets smarter every day.
+    </p>
+    <a class="cta" href="/dashboard">Launch Live Node Dashboard</a>
+  </section>
+
+  <footer>Evolve AI &middot; Source-Available &middot; Running locally on <code>{db_path}</code></footer>
+</div>
+</body>
+</html>"""
+
 def render_dashboard_html(db_path: str) -> str:
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
@@ -79,6 +212,7 @@ def render_dashboard_html(db_path: str) -> str:
 </style>
 </head>
 <body>
+  <div style="margin-bottom:10px;"><a href="/" style="color:#38bdf8;text-decoration:none;font-size:13px;">&larr; Home</a></div>
   <h1>Project Evolve — Node Dashboard</h1>
   <div class="sub">Local DB: <code>{db_path}</code> &middot; API: <code>/lessons</code> &middot; <code>/health</code></div>
 
@@ -178,7 +312,14 @@ async function runTask() {{
 def make_handler(db_path: str):
     class LessonHandler(BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path == "/" or self.path == "/dashboard":
+            if self.path == "/":
+                html = render_home_html(db_path).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(html)))
+                self.end_headers()
+                self.wfile.write(html)
+            elif self.path == "/dashboard":
                 html = render_dashboard_html(db_path).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
