@@ -29,12 +29,16 @@ Nodes find each other on the same local network. Across the internet, use a priv
 ## Team
 
 Open **Team** to connect the computers in one office. One person creates the team and gives colleagues a code; they type it
-on the same Wi-Fi and are in. Anyone can suggest an answer, only the admin approves it, and approved answers are then used in
+on the same Wi-Fi and the admin lets them in. Anyone can suggest an answer, only the admin approves it, and approved answers are then used in
 chats on every computer in the team.
+
+A code works once, for 15 minutes, and only lets a computer ask. Both screens show the same six-digit number, and the admin
+approves after comparing them. **History** lists who joined, who was removed and what was approved; each line carries a
+fingerprint of the one before, so edits show. It is kept on each computer and can be saved as a spreadsheet.
 
 Everything goes directly between the computers, encrypted with a team key. Removing a computer replaces that key. Chats,
 documents and personal memory are never shared, and team answers are never sent to cloud models. Connecting to a computer
-outside the team is under **Advanced** on the same page.
+outside the team is under **Advanced** on the same page. Those replies are encrypted too, so both computers need this version.
 
 ## About you
 "Remember that…" in a chat, or the **About you** page, saves a fact in `about_me.json` on this computer. Evolve may offer to

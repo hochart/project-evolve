@@ -1,7 +1,8 @@
 """Office teams: join with a code, share approved answers. Works directly between computers, with no server.
 
 * The person who creates the team is its admin. The list of computers is signed by the admin's key, so nobody else can change it.
-* A team code has 80 random bits. It proves an invitation to the admin's computer and protects what is sent back.
+* A team code has 80 random bits, works once and lasts 15 minutes. It only lets a computer ask: the admin compares a number shown
+  on both screens and approves. The number is fixed by both sides, so someone in between can't make the two screens agree.
 * Everything the team exchanges is encrypted with a team key. Removing a computer replaces that key for everyone who stays.
 * Members suggest answers; only answers signed by the admin are used. Documents, chats and personal memory are never sent.
 """
@@ -21,12 +22,14 @@ from typing import Dict, List, Optional
 import p2p
 
 FILE = Path(__file__).resolve().parent / "team.json"
+LOG = FILE.with_name("team_log.jsonl")
 ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"  # no 0, 1, I or O
-INVITE_DAYS = 7
+INVITE_MINUTES = 15
 MAX_MEMBERS, MAX_ANSWERS, MAX_PROPOSALS = 50, 500, 200
 Q_LEN, A_LEN = 300, 4000
 _lock = threading.RLock()
 _online: Dict[str, float] = {}
+_joining: Optional[Dict] = None  # our own request, while the admin decides
 
 
 # ---------- small cryptographic helpers ----------
@@ -179,6 +182,59 @@ def _link_peers(t: Dict) -> None:
     p2p.change_state(apply)
 
 
+# ---------- history ----------
+def log(kind: str, what: str, who: str = "") -> None:
+    """One line per event, kept on this computer. Each line carries a fingerprint of the one before, so a changed or missing line shows."""
+    with _lock:
+        last = ""
+        try:
+            with open(LOG, "rb") as f:
+                f.seek(0, 2)
+                f.seek(max(0, f.tell() - 8192))
+                last = json.loads(f.read().splitlines()[-1])["hash"]
+        except (OSError, ValueError, IndexError, KeyError):
+            pass
+        row = {"at": p2p.now(), "kind": kind, "what": what[:500], "who": who[:60], "before": last}
+        row["hash"] = _row_hash(row)
+        fd = os.open(str(LOG), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def _row_hash(row: Dict) -> str:
+    return hashlib.sha256(json.dumps({k: row[k] for k in ("at", "kind", "what", "who", "before")}, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def history() -> Dict:
+    try:
+        lines = LOG.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {"rows": [], "whole": True}
+    rows, before, whole = [], "", True
+    for line in lines:
+        try:
+            r = json.loads(line)
+            if r["before"] != before or r["hash"] != _row_hash(r):
+                whole = False
+            before = r["hash"]
+            rows.append({k: str(r[k]) for k in ("at", "kind", "what", "who")})
+        except (ValueError, KeyError, TypeError):
+            whole = False
+    return {"rows": rows[::-1], "whole": whole}
+
+
+def history_csv() -> bytes:
+    import csv
+    import io
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["Time (UTC)", "What happened", "By"])
+    safe = lambda v: "'" + v if v[:1] in "=+-@\t\r" else v  # a name must not run as a spreadsheet formula
+    for r in history()["rows"][::-1]:
+        w.writerow([r["at"], safe(r["what"]), safe(r["who"])])
+    return out.getvalue().encode("utf-8-sig")
+
+
 # ---------- creating and joining ----------
 def create(name: str, db_path: str) -> None:
     with _lock:
@@ -191,11 +247,12 @@ def create(name: str, db_path: str) -> None:
         _publish(t, [{"id": p2p.node_id(), "key": p2p.public_key(), "box": box, "name": p2p._node_name()}])
         _new_invite(t)
         _save(t)
+        log("created", f"Created the team {name}", p2p._node_name())
 
 
 def _new_invite(t: Dict) -> None:
     code = "".join(secrets.choice(ALPHABET) for _ in range(16))
-    t["invite"] = {"code": code, "key": _b64(_code_key(code)), "until": time.time() + INVITE_DAYS * 86400}
+    t["invite"] = {"code": code, "key": _b64(_code_key(code)), "until": time.time() + INVITE_MINUTES * 60}
 
 
 def new_invite() -> None:
@@ -203,6 +260,7 @@ def new_invite() -> None:
         t = _admin()
         _new_invite(t)
         _save(t)
+        log("code", "Made a new team code", p2p._node_name())
 
 
 def stop_invite() -> None:
@@ -213,6 +271,8 @@ def stop_invite() -> None:
 
 
 def join(code: str, address: str, db_path: str) -> None:
+    """Use a code once. The admin then compares a number on both screens and approves."""
+    global _joining
     code = _clean_code(code)
     if _load().get("id"):
         raise ValueError("This computer is already in a team. Leave it first.")
@@ -226,15 +286,20 @@ def join(code: str, address: str, db_path: str) -> None:
                 continue
             tried[a] = time.time()
             try:
-                if _ask_to_join(a, key):
-                    p2p_sync(db_path)
-                    return
+                _joining = _ask_to_join(a, key)
+                threading.Thread(target=_wait_for_yes, args=(_joining, db_path), daemon=True).start()
+                return
             except p2p.PeerError as e:
                 old = str(e)
         time.sleep(0.5)
     if address and old:
         raise ValueError(f"{old}. Check the address, and that Evolve is running there.")
-    raise ValueError("No computer with that code was found. Check the code, that both computers are on the same Wi-Fi, and that Evolve is running on the computer that made the code.")
+    raise ValueError("No computer with that code was found. A code works once, for 15 minutes. Check that both computers are on the same Wi-Fi, then ask for a new code.")
+
+
+def cancel_join() -> None:
+    global _joining
+    _joining = None
 
 
 def _post(address: str, path: str, obj: Dict) -> Dict:
@@ -250,27 +315,80 @@ def _post(address: str, path: str, obj: Dict) -> Dict:
         raise p2p.PeerError("Can't reach that computer") from e
 
 
-def _ask_to_join(address: str, key: bytes) -> bool:
+def _number(admin: str, team: str, key: str, box: str, mine: str, theirs: str) -> str:
+    """Six digits for people to compare. Neither side can steer them, because the joiner commits to its part before seeing the other."""
+    n = int.from_bytes(hashlib.sha256("\n".join(["evolve-team-number-v1", admin, team, key, box, mine, theirs]).encode()).digest()[:8], "big") % 10 ** 6
+    return f"{n // 1000:03d} {n % 1000:03d}"
+
+
+def _ask_to_join(address: str, key: bytes) -> Dict:
     private, box = _new_box_key()
-    nonce = secrets.token_hex(16)
-    body = {"id": p2p.node_id(), "box": box, "name": p2p._node_name(), "port": p2p.P2P_PORT, "time": int(time.time()), "nonce": nonce}
+    mine = secrets.token_hex(32)
+    commit = hashlib.sha256(mine.encode()).hexdigest()
+    body = {"id": p2p.node_id(), "box": box, "name": p2p._node_name(), "port": p2p.P2P_PORT, "time": int(time.time()), "commit": commit}
     reply = _post(address, "/p2p/team/join", {"box": _seal(key, _sign("join", body), "join")})
     try:
-        got = _unseal(key, reply["box"], "welcome/" + nonce)
-        t = {"id": got["id"], "name": got["name"], "admin": got["admin"], "box_private": private, "box": box, "addresses": {p2p.id_for_key(got["admin"]): address}, "answers": {}, "proposals": {}, "denied": []}
-        if not _take_roster(t, got["roster"]):
-            raise ValueError("bad list")
+        got = _unseal(key, reply["box"], "hold/" + commit)
+        j = {"address": address, "key": key, "private": private, "box": box, "mine": mine, "commit": commit, "state": "waiting", "until": time.time() + INVITE_MINUTES * 60,
+             "id": got["id"], "team": str(got["name"])[:60], "admin": got["admin"], "by": str(got["by"])[:60], "number": _number(got["admin"], got["id"], p2p.public_key(), box, mine, got["part"])}
+        _poll(j)  # reveals our part, so the number appears on the admin's screen too
     except (ValueError, KeyError, TypeError) as e:
         raise p2p.PeerError("That computer answered in a way Evolve can't trust") from e
-    with _lock:
-        _save(t)
-        _link_peers(t)
-    _online[p2p.id_for_key(got["admin"])] = time.time()
-    return True
+    return j
+
+
+def _poll(j: Dict) -> Dict:
+    body = {"id": p2p.node_id(), "part": j["mine"], "time": int(time.time())}
+    reply = _post(j["address"], "/p2p/team/wait", {"id": p2p.node_id(), "box": _seal(j["key"], _sign("wait", body), "wait")})
+    return _unseal(j["key"], reply["box"], "answer/" + j["commit"])
+
+
+def _wait_for_yes(j: Dict, db_path: str) -> None:
+    while _joining is j and time.time() < j["until"]:
+        time.sleep(2)
+        try:
+            got = _poll(j)
+            if got["state"] == "declined":
+                j["state"] = "declined"
+                return
+            if got["state"] != "approved":
+                continue
+            t = {"id": j["id"], "name": j["team"], "admin": j["admin"], "box_private": j["private"], "box": j["box"], "addresses": {p2p.id_for_key(j["admin"]): j["address"]}, "answers": {}, "proposals": {}, "denied": []}
+            if _joining is not j or not _take_roster(t, got["roster"]):
+                raise ValueError("bad list")
+        except p2p.PeerError:
+            continue
+        except (ValueError, KeyError, TypeError, LookupError):
+            j["state"] = "failed"
+            return
+        with _lock:
+            _save(t)
+            _link_peers(t)
+        log("joined", f"Joined {t['name']}", j["by"])
+        _online[p2p.id_for_key(j["admin"])] = time.time()
+        cancel_join()
+        p2p_sync(db_path)
+        return
+    if _joining is j:
+        j["state"] = "late"
+
+
+def _pending(t: Dict) -> Dict:
+    """Computers that used a code and wait for the admin. They are forgotten after 15 minutes."""
+    t["pending"] = {i: w for i, w in t.get("pending", {}).items() if w["until"] > time.time()}
+    return t["pending"]
+
+
+def _opened(key: bytes, data: Dict, kind: str) -> tuple:
+    doc = _unseal(key, str(data.get("box")), kind)
+    body = _signed_by(kind, doc, str(doc.get("key")))
+    if not body or body["id"] != p2p.id_for_key(doc["key"]) or abs(time.time() - int(body["time"])) > p2p.CLOCK_SKEW:
+        raise ValueError
+    return doc["key"], body
 
 
 def handle_join(data: Dict, host: str) -> tuple:
-    """Runs on the admin's computer when someone uses the code."""
+    """Runs on the admin's computer when someone uses the code. The code stops working at once; nobody is let in yet."""
     with _lock:
         t = _load()
         invite = t.get("invite")
@@ -278,22 +396,59 @@ def handle_join(data: Dict, host: str) -> tuple:
             return 403, {"error": "no invitation"}
         key = base64.b64decode(invite["key"])
         try:
-            doc = _unseal(key, str(data.get("box")), "join")
-            body = _signed_by("join", doc, str(doc.get("key")))
-            if not body or body["id"] != p2p.id_for_key(doc["key"]) or abs(time.time() - int(body["time"])) > p2p.CLOCK_SKEW or len(base64.b64decode(body["box"], validate=True)) != 32:
+            public, body = _opened(key, data, "join")
+            if len(base64.b64decode(body["box"], validate=True)) != 32 or not re.fullmatch(r"[0-9a-f]{64}", body["commit"]) or body["id"] == p2p.node_id():
                 raise ValueError
-            nonce, name, port = str(body["nonce"])[:64], str(body["name"])[:60] or body["id"], int(body["port"])
+            name, port = str(body["name"])[:60] or body["id"], int(body["port"])
         except (ValueError, KeyError, TypeError, AttributeError):
             return 403, {"error": "wrong code"}
-        others = [m for m in _members(t) if m["id"] != body["id"]]
-        if len(others) >= MAX_MEMBERS:
+        if len([m for m in _members(t) if m["id"] != body["id"]]) >= MAX_MEMBERS:
             return 409, {"error": "full"}
-        t["addresses"][body["id"]] = f"http://{'[' + host + ']' if ':' in host else host}:{port}"
-        _publish(t, others + [{"id": body["id"], "key": doc["key"], "box": body["box"], "name": name}])
+        part = secrets.token_hex(32)
+        _pending(t)[body["id"]] = {"key": public, "box": body["box"], "name": name, "commit": body["commit"], "part": part, "code": invite["key"], "number": "", "state": "waiting",
+                                   "address": f"http://{'[' + host + ']' if ':' in host else host}:{port}", "until": time.time() + INVITE_MINUTES * 60}
+        t.pop("invite", None)
         _save(t)
-        _link_peers(t)
-        _online[body["id"]] = time.time()
-        return 200, {"box": _seal(key, {"id": t["id"], "name": t["name"], "admin": t["admin"], "roster": t["roster"]}, "welcome/" + nonce)}
+        log("asked", f"{name} used the team code and asked to join", name)
+        return 200, {"box": _seal(key, {"id": t["id"], "name": t["name"], "admin": t["admin"], "by": p2p._node_name(), "part": part}, "hold/" + body["commit"])}
+
+
+def handle_wait(data: Dict) -> tuple:
+    with _lock:
+        t = _load()
+        w = _pending(t).get(str(data.get("id"))) if t.get("id") else None
+        if not w:
+            return 403, {"error": "no request"}
+        key = base64.b64decode(w["code"])
+        try:
+            public, body = _opened(key, data, "wait")
+            if public != w["key"] or hashlib.sha256(str(body["part"]).encode()).hexdigest() != w["commit"]:
+                raise ValueError
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return 403, {"error": "not the same computer"}
+        if not w["number"]:
+            w["number"] = _number(t["admin"], t["id"], w["key"], w["box"], str(body["part"]), w["part"])
+            _save(t)
+        out = {"state": w["state"], **({"roster": t["roster"]} if w["state"] == "approved" else {})}
+        return 200, {"box": _seal(key, out, "answer/" + w["commit"])}
+
+
+def admit(member: str, yes: bool, number: str) -> None:
+    """The admin's decision. The number that was on the screen comes back, so a different request can't slip in."""
+    with _lock:
+        t = _admin()
+        w = _pending(t).get(member)
+        if not w or w["state"] != "waiting" or not w["number"] or w["number"] != number:
+            raise ValueError("That request is no longer there. Make a new code and try again.")
+        w["state"] = "approved" if yes else "declined"
+        if yes:
+            t["addresses"][member] = w["address"]
+            _publish(t, [m for m in _members(t) if m["id"] != member] + [{"id": member, "key": w["key"], "box": w["box"], "name": w["name"]}])
+        _save(t)
+        if yes:
+            _link_peers(t)
+            _online[member] = time.time()
+        log("approved" if yes else "declined", f"{w['name']} was {'let in' if yes else 'refused'}, computer {member}", p2p._node_name())
 
 
 def leave() -> None:
@@ -305,6 +460,7 @@ def leave() -> None:
 
 
 def _forget(t: Dict, removed: bool = False) -> None:
+    log("left", f"{'Was removed from' if removed else 'Left'} {t['name']}. Its answers were deleted here", "" if removed else p2p._node_name())
     _link_peers({})
     _save({"removed_from": t["name"]} if removed else {})
     _online.clear()
@@ -315,12 +471,15 @@ def remove_member(member: str) -> None:
         t = _admin()
         if member == p2p.node_id():
             raise ValueError("That's this computer. Use Leave team instead.")
+        name = next((m["name"] for m in _members(t) if m["id"] == member), member)
+        _pending(t).pop(member, None)
         _publish(t, [m for m in _members(t) if m["id"] != member], new_key=True)
         t["addresses"].pop(member, None)
         t["proposals"] = {i: d for i, d in t["proposals"].items() if d["body"]["author"] != member}
         t.pop("invite", None)  # they know the old code
         _save(t)
         _link_peers(t)
+        log("removed", f"{name} was removed, computer {member}. The team got a new encryption key", p2p._node_name())
 
 
 # ---------- keeping computers in step ----------
@@ -377,7 +536,10 @@ def _merge(t: Dict, got: Dict, sender: str) -> None:
     for doc in (got.get("answers") or [])[:MAX_ANSWERS * 2]:
         body = _signed_by("answer", doc, t["admin"])
         if body and body.get("team") == t["id"] and _good_answer(body) and body["version"] > t["answers"].get(body["id"], {"body": {"version": 0}})["body"]["version"]:
+            was = t["answers"].get(body["id"], {}).get("body", {}).get("question", "")
             t["answers"][body["id"]] = doc
+            if body["status"] != "declined":
+                log("received", f"Received {'an approved' if body['status'] == 'approved' else 'a deleted'} answer: {body['question'] or was or body['id']}, version {body['version']}", body["by"])
     keys = {m["id"]: m["key"] for m in _members(t)}
     for doc in (got.get("proposals") or [])[:MAX_PROPOSALS]:
         author = doc.get("body", {}).get("author") if isinstance(doc, dict) and isinstance(doc.get("body"), dict) else None
@@ -448,11 +610,12 @@ def loop(stop: threading.Event) -> None:
 
 
 # ---------- answers ----------
-def _decide(t: Dict, item: str, question: str, answer: str, by: str, status: str) -> None:
+def _decide(t: Dict, item: str, question: str, answer: str, by: str, status: str, title: str = "") -> None:
     old = t["answers"].get(item, {"body": {"version": 0}})["body"]
     t["answers"][item] = _sign("answer", {"team": t["id"], "id": item, "version": old["version"] + 1, "status": status, "by": by, "at": p2p.now(),
                                           "question": question if status == "approved" else "", "answer": answer if status == "approved" else ""})
     t["proposals"].pop(item, None)
+    log(status, f"{status.capitalize()} the answer: {question or title or item}, version {old['version'] + 1}{', suggested by ' + by if by and by != p2p._node_name() else ''}", p2p._node_name())
 
 
 def suggest(question: str, answer: str) -> str:
@@ -469,6 +632,7 @@ def suggest(question: str, answer: str) -> str:
             return "approved"
         if sum(d["body"]["author"] == p2p.node_id() for d in t["proposals"].values()) >= 30:
             raise ValueError("You have 30 suggestions waiting. Ask your admin to look at them first.")
+        log("suggested", f"Suggested an answer: {question}", p2p._node_name())
         t["proposals"][item] = _sign("proposal", {"team": t["id"], "id": item, "author": p2p.node_id(), "question": question, "answer": answer, "at": p2p.now()})
         _save(t)
         return "waiting"
@@ -489,7 +653,7 @@ def decide(item: str, status: str, question: str = "", answer: str = "") -> None
             raise ValueError("Unknown choice.")
         q = _text(question or b["question"], Q_LEN, "a question or topic") if status == "approved" else ""
         a = _text(answer or b["answer"], A_LEN, "an answer") if status == "approved" else ""
-        _decide(t, item, q, a, by, status)
+        _decide(t, item, q, a, by, status, b["question"])
         _save(t)
 
 
@@ -588,7 +752,8 @@ def _pick(good: List[Dict], question: str, before: str, model: str) -> List[Dict
 def status() -> Dict:
     t = _load()
     if not t.get("id"):
-        return {"team": None, "removed_from": t.get("removed_from", ""), "name": p2p._node_name()}
+        j = _joining
+        return {"team": None, "removed_from": t.get("removed_from", ""), "name": p2p._node_name(), "joining": {k: j[k] for k in ("team", "by", "number", "state")} if j else None}
     me, admin_id = p2p.node_id(), p2p.id_for_key(t["admin"])
     admin = admin_id == me
     names = {m["id"]: m["name"] for m in _members(t)}
@@ -598,7 +763,8 @@ def status() -> Dict:
     show = lambda b, **k: {"id": b["id"], "question": b["question"], "answer": b["answer"], "at": b["at"], **k}
     return {
         "team": t["name"], "admin": admin, "sharing": bool(p2p._running), "name": p2p._node_name(),
-        "invite": {"code": "-".join(invite["code"][i:i + 4] for i in range(0, 16, 4)), "days": max(1, round((invite["until"] - time.time()) / 86400))} if invite else None,
+        "invite": {"code": "-".join(invite["code"][i:i + 4] for i in range(0, 16, 4)), "minutes": max(1, round((invite["until"] - time.time()) / 60))} if invite else None,
+        "asking": [{"id": i, "name": w["name"], "number": w["number"], "again": i in names} for i, w in _pending(t).items() if w["state"] == "waiting" and w["number"]] if admin else [],
         "members": [{"id": m["id"], "name": m["name"], "me": m["id"] == me, "admin": m["id"] == admin_id, "online": m["id"] == me or time.time() - _online.get(m["id"], 0) < 75,
                      "seen": int(time.time() - _online[m["id"]]) if m["id"] in _online else None} for m in _members(t)],
         "answers": sorted((show(d["body"], by=d["body"]["by"]) for d in t["answers"].values() if d["body"]["status"] == "approved"), key=lambda a: a["question"].lower()),

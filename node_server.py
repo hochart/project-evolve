@@ -3566,6 +3566,18 @@ def make_handler(db_path: str, api_key: str = ""):
             if _gp == "/icon.png":
                 self._send_file("icons/evolve.png", "image/png")
                 return
+            if _gp == "/api/team/log":
+                self._send_json(200, team.history())
+                return
+            if _gp == "/api/team/log.csv":
+                raw = team.history_csv()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/csv; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="evolve-team-history.csv"')
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
             if _gp == "/api/team":
                 self._send_json(200, {**team.status(), "address": (p2p._my_addresses() or [""])[0], "requests": sum(not x.get("connected") for x in p2p.load_state()["peers"].values())})
                 return
@@ -3816,6 +3828,10 @@ def make_handler(db_path: str, api_key: str = ""):
                         team.create(str(body.get("name") or ""), db_path)
                     elif action == "join":
                         team.join(str(body.get("code") or ""), str(body.get("address") or "").strip(), db_path)
+                    elif action == "cancel":
+                        team.cancel_join()
+                    elif action == "admit":
+                        team.admit(item, body.get("yes") is True, str(body.get("number") or ""))
                     elif action == "leave":
                         team.leave()
                     elif action == "remove":

@@ -386,12 +386,13 @@ _opener = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({
 
 
 def _get(address: str, path: str, target: str = "") -> Dict:
-    headers = {}
+    import team
+    headers, private, box, stamp = {}, "", "", str(int(time.time()))
     if target:
-        stamp = str(int(time.time()))
-        headers = {"X-Evolve-Key": public_key(), "X-Evolve-Time": stamp,
+        private, box = team._new_box_key()  # used for this one reply only
+        headers = {"X-Evolve-Key": public_key(), "X-Evolve-Time": stamp, "X-Evolve-Box": box,
                    "X-Evolve-Name": base64.b64encode(_node_name().encode("utf-8")).decode("ascii"), "X-Evolve-Port": str(P2P_PORT),
-                   "X-Evolve-Sig": sign(f"evolve-request-v1\n{path}\n{target}\n{stamp}".encode("utf-8"))}
+                   "X-Evolve-Sig": sign(f"evolve-request-v2\n{path}\n{target}\n{stamp}\n{box}".encode("utf-8"))}
     try:
         with _opener.open(urllib.request.Request(address + path, headers=headers), timeout=8) as resp:
             raw = resp.read(MAX_REPLY + 1)
@@ -406,6 +407,14 @@ def _get(address: str, path: str, target: str = "") -> Dict:
         raise PeerError("Can't reach that node") from e
     if not isinstance(data, dict):
         raise PeerError("That isn't an Evolve node")
+    if target:
+        try:
+            wrapped, key = data["sealed"], data["key"]
+            if id_for_key(key) != target or not verify(key, f"evolve-reply-v2\n{path}\n{box}\n{wrapped['from']}\n{wrapped['box']}".encode("utf-8"), str(data["sig"])):
+                raise ValueError
+            data = team._unwrap(wrapped, private, box, f"{path}\n{stamp}")
+        except (KeyError, TypeError, ValueError) as e:
+            raise PeerError("That computer's reply couldn't be checked. Update Evolve on both computers") from e
     return data
 
 
@@ -570,16 +579,23 @@ def _handler(db_path: str):
             self.end_headers()
             self.wfile.write(raw)
 
+        def _send_sealed(self, obj: Dict) -> None:
+            """Encrypt a reply for the computer that asked, and sign it. Only used after its request was verified."""
+            import team
+            box = self.headers.get("X-Evolve-Box", "")
+            wrapped = team._wrap(obj, box, f"{self.path}\n{self.headers.get('X-Evolve-Time')}")
+            self._send(200, {"sealed": wrapped, "key": public_key(), "sig": sign(f"evolve-reply-v2\n{self.path}\n{box}\n{wrapped['from']}\n{wrapped['box']}".encode("utf-8"))})
+
         def _signer(self) -> Optional[str]:
             """ID of the node that signed this request, or None."""
             h = self.headers
             key, stamp = h.get("X-Evolve-Key", ""), h.get("X-Evolve-Time", "")
             try:
                 pid = id_for_key(key)
-                fresh = abs(time.time() - int(stamp)) < CLOCK_SKEW
+                fresh = abs(time.time() - int(stamp)) < CLOCK_SKEW and len(base64.b64decode(h.get("X-Evolve-Box", ""), validate=True)) == 32
             except ValueError:
                 return None
-            if not fresh or not verify(key, f"evolve-request-v1\n{self.path}\n{node_id()}\n{stamp}".encode("utf-8"), h.get("X-Evolve-Sig", "")):
+            if not fresh or not verify(key, f"evolve-request-v2\n{self.path}\n{node_id()}\n{stamp}\n{h.get('X-Evolve-Box', '')}".encode("utf-8"), h.get("X-Evolve-Sig", "")):
                 return None
             return pid
 
@@ -605,7 +621,7 @@ def _handler(db_path: str):
             import team
             try:
                 size = int(self.headers.get("Content-Length") or 0)
-                if self.path != "/p2p/team/join" or not 0 < size <= 8192:
+                if self.path not in ("/p2p/team/join", "/p2p/team/wait") or not 0 < size <= 8192:
                     raise ValueError
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict):
@@ -613,14 +629,15 @@ def _handler(db_path: str):
             except ValueError:
                 self._send(404, {"error": "not found"})
                 return
-            self._send(*team.handle_join(data, self.client_address[0]))
+            self._send(*(team.handle_join(data, self.client_address[0]) if self.path.endswith("join") else team.handle_wait(data)))
 
         def do_GET(self):
             import team
             url = urlparse(self.path)
             if url.path == "/p2p/team/state":
                 caller = self._signer()
-                self._send(*(team.state_for(caller) if caller else (403, {"error": "not connected"})))
+                code, out = team.state_for(caller) if caller else (403, {"error": "not connected"})
+                self._send_sealed(out) if code == 200 else self._send(code, out)
             elif url.path == "/p2p/hello":
                 nonce = parse_qs(url.query).get("nonce", [""])[0][:64]
                 self._send(200, {"key": public_key(), "name": _node_name(), "signature": sign(f"evolve-hello-v1\n{nonce}\n{node_id()}".encode("utf-8"))})
@@ -630,9 +647,9 @@ def _handler(db_path: str):
                     self._send(403, {"error": "not connected"})
                 elif url.path == "/p2p/lessons":
                     lessons = shareable(db_path)
-                    self._send(200, {"box": team.seal_for_team(lessons)} if team.is_member(caller) else {"lessons": lessons})
+                    self._send_sealed({"box": team.seal_for_team(lessons)} if team.is_member(caller) else {"lessons": lessons})
                 else:
-                    self._send(200, {"peers": [{"id": i, "name": p["name"], "address": p["address"]}
+                    self._send_sealed({"peers": [{"id": i, "name": p["name"], "address": p["address"]}
                                                for i, p in load_state()["peers"].items() if p.get("connected") and i != caller]})
             else:
                 self._send(404, {"error": "not found"})
