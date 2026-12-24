@@ -1,10 +1,12 @@
 import chats_store
+import docs
 import model_list
 import model_updates
 import node_setup
 import p2p
+import template_edit
 import recall_memory
-PWA_MANIFEST = '{"name":"Evolve AI","short_name":"Evolve AI","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#2563eb"}'
+PWA_MANIFEST = '{"name":"Evolve AI","short_name":"Evolve AI","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#ffffff","icons":[{"src":"/icon.png","sizes":"512x512","type":"image/png"}]}'
 
 
 def _agent_workspace():
@@ -3087,6 +3089,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import urllib.request
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -3457,6 +3460,8 @@ STATIC_FILES = {
     "/profile_ui.js": "application/javascript; charset=utf-8",
     "/node_shell.js": "application/javascript; charset=utf-8",
     "/templates.json": "application/json; charset=utf-8",
+    "/vendor/pdf.min.js": "application/javascript; charset=utf-8",
+    "/vendor/pdf.worker.min.js": "application/javascript; charset=utf-8",
 }
 MAX_BODY_BYTES = 25 * 1024 * 1024
 
@@ -3540,6 +3545,21 @@ def make_handler(db_path: str, api_key: str = ""):
             if _gp == "/api/recall/search":
                 q = parse_qs(urlparse(self.path).query).get("q", [""])[0]
                 self._send_json(200, recall_memory.search_entries(q))
+                return
+            if _gp == "/icon.png":
+                self._send_file("icons/evolve.png", "image/png")
+                return
+            if _gp == "/api/docs":
+                self._send_json(200, {**docs.status(), "here": is_loopback(self.client_address[0])})
+                return
+            if _gp == "/api/service":
+                self._send_json(200, {"background": os.environ.get("EVOLVE_SERVICE") == "1"})
+                return
+            if _gp == "/api/template":
+                try:
+                    self._send_json(200, template_edit.load(parse_qs(urlparse(self.path).query).get("id", [""])[0]))
+                except (ValueError, OSError) as e:
+                    self._send_json(404, {"error": str(e)})
                 return
             if _gp == "/api/lessons":
                 self._send_json(200, {"lessons": all_lessons_for_display(db_path)})
@@ -3731,6 +3751,47 @@ def make_handler(db_path: str, api_key: str = ""):
                 self._send_json(400, {"error": f"Invalid JSON: {e}"})
                 return
 
+            if self.path.startswith("/api/docs/"):
+                action = self.path[len("/api/docs/"):]
+                try:
+                    if action in ("add", "pick", "open") and not is_loopback(self.client_address[0]):
+                        raise ValueError("Do this on the computer that runs Evolve.")
+                    if action == "ask":
+                        self._send_json(200, docs.ask(body, _call_user_cloud_key))
+                        return
+                    if action == "add":
+                        docs.add_folder(str(body.get("path") or ""))
+                    elif action == "pick":
+                        docs.pick_folder()
+                    elif action == "open":
+                        docs.reveal(int(body.get("id") or 0))
+                    elif action == "remove":
+                        docs.remove_folder(int(body.get("id") or 0))
+                    elif action == "refresh":
+                        docs.refresh()
+                    else:
+                        self._send_json(404, {"error": "Not found"})
+                        return
+                    self._send_json(200, {**docs.status(), "here": is_loopback(self.client_address[0])})
+                except (ValueError, TypeError) as e:
+                    self._send_json(400, {"error": str(e)})
+                return
+
+            if self.path == "/api/service/restart":
+                if os.environ.get("EVOLVE_SERVICE") != "1":
+                    self._send_json(400, {"error": "Evolve is running in Terminal. Restart it there."})
+                    return
+                self._send_json(200, {"ok": True})
+                threading.Timer(0.5, os._exit, args=(1,)).start()  # the system starts it again
+                return
+
+            if self.path == "/api/template/edit":
+                try:
+                    self._send_json(200, template_edit.edit(body, _call_user_cloud_key))
+                except ValueError as e:
+                    self._send_json(400, {"error": str(e)})
+                return
+
             if self.path.startswith("/api/p2p/"):
                 action, target = self.path[len("/api/p2p/"):], str(body.get("id") or "")
                 try:
@@ -3759,7 +3820,7 @@ def make_handler(db_path: str, api_key: str = ""):
                     self._send_json(400, {"error": str(e)})
                 return
 
-            if self.path in ("/api/models/install", "/api/models/cancel", "/api/models/update", "/api/models/keep", "/api/models/back", "/api/ollama/start", "/api/node/check", "/api/node/activate"):
+            if self.path in ("/api/models/install", "/api/models/cancel", "/api/models/update", "/api/models/keep", "/api/models/back", "/api/models/remove", "/api/ollama/start", "/api/node/check", "/api/node/activate"):
                 try:
                     if self.path == "/api/models/install":
                         node_setup.start_pull(str(body.get("model") or ""))
@@ -3771,6 +3832,8 @@ def make_handler(db_path: str, api_key: str = ""):
                         model_updates.keep(str(body.get("model") or ""))
                     elif self.path == "/api/models/back":
                         model_updates.go_back(str(body.get("model") or ""))
+                    elif self.path == "/api/models/remove":
+                        model_updates.remove(str(body.get("model") or ""))
                     elif self.path == "/api/ollama/start":
                         node_setup.start_ollama()
                     elif self.path == "/api/node/check":

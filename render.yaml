@@ -9,3 +9,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
+      # Public values from Supabase: Project Settings, API keys. Never put a secret key here.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

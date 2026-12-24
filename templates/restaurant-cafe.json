@@ -1,0 +1,132 @@
+{
+ "themes": {
+  "garden": "green with pink",
+  "fig": "purple with lime",
+  "harbour": "blue with orange",
+  "tomato": "red with yellow"
+ },
+ "content": {
+  "name": "Maison Verde",
+  "city": "Hong Kong",
+  "theme": "garden",
+  "tagline": "Bread from a wood fire, vegetables from this morning's market, and a table for as long as you like.",
+  "menu_title": "On the menu",
+  "menus": [
+   {
+    "title": "Morning",
+    "served": "08:00 to 11:30",
+    "items": [
+     {
+      "name": "Sourdough and cultured butter",
+      "description": "Baked at five, sliced thick, with sea salt and fig jam",
+      "price": "$9"
+     },
+     {
+      "name": "Soft eggs, brown butter",
+      "description": "Three eggs, crisp sage and toasted hazelnuts on rye",
+      "price": "$16"
+     },
+     {
+      "name": "Market fruit bowl",
+      "description": "Whatever is ripe, sheep's yogurt, thyme honey",
+      "price": "$12"
+     },
+     {
+      "name": "Cold brew tonic",
+      "description": "Ethiopian single origin over ice with yuzu peel",
+      "price": "$8"
+     }
+    ]
+   },
+   {
+    "title": "Midday",
+    "served": "12:00 to 16:30",
+    "items": [
+     {
+      "name": "Truffle mushroom tartine",
+      "description": "Aged parmesan, poached egg and thyme on sourdough",
+      "price": "$18"
+     },
+     {
+      "name": "Leek and Comté tart",
+      "description": "Warm from the oven, with bitter leaves and mustard",
+      "price": "$17"
+     },
+     {
+      "name": "Roast chicken baguette",
+      "description": "Tarragon mayonnaise, pickled shallot, watercress",
+      "price": "$16"
+     },
+     {
+      "name": "Garden plate",
+      "description": "Seven vegetables cooked seven ways, green sauce",
+      "price": "$19"
+     }
+    ]
+   },
+   {
+    "title": "Evening",
+    "served": "17:30 to 22:00",
+    "items": [
+     {
+      "name": "Charred sea bass",
+      "description": "Fennel, lemon and caper butter, baby greens",
+      "price": "$28"
+     },
+     {
+      "name": "Fire-roasted cauliflower",
+      "description": "Almond cream, golden raisins, brown butter crumbs",
+      "price": "$22"
+     },
+     {
+      "name": "Lamb shoulder for two",
+      "description": "Seven hours over embers, white beans, salsa verde",
+      "price": "$54"
+     },
+     {
+      "name": "Burnt honey tart",
+      "description": "Crème fraîche and a pinch of smoked salt",
+      "price": "$13"
+     }
+    ]
+   }
+  ],
+  "story_title": "The oven is lit at four every morning, and it doesn't go out until the last table leaves.",
+  "story": "Everything on the menu passes through that fire: the bread first, then lunch in the falling heat, then the slow dishes that cook all night. It means the menu is short, and it changes when the market does.",
+  "booking_title": "Come and eat",
+  "booking_note": "We confirm every booking by email. For nine or more, please call.",
+  "address": "18 Garden Road, Central, Hong Kong",
+  "phone": "+852 5550 0118",
+  "email": "hello@example.com",
+  "hours": [
+   {
+    "day": "Monday",
+    "open": "Closed"
+   },
+   {
+    "day": "Tuesday",
+    "open": "08:00 to 22:00"
+   },
+   {
+    "day": "Wednesday",
+    "open": "08:00 to 22:00"
+   },
+   {
+    "day": "Thursday",
+    "open": "08:00 to 22:00"
+   },
+   {
+    "day": "Friday",
+    "open": "08:00 to 22:00"
+   },
+   {
+    "day": "Saturday",
+    "open": "08:00 to 22:00"
+   },
+   {
+    "day": "Sunday",
+    "open": "08:00 to 22:00"
+   }
+  ]
+ }
+}

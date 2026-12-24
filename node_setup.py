@@ -254,10 +254,12 @@ def models_status() -> Dict:
     names = {m["name"] for m in models or []}
     listed = {m["id"]: m for m in model_list.models()}
     shown = []
+    real = [m["digest"] for m in models or [] if not m["name"].endswith(model_updates.SUFFIX)]
     for m in models or []:
         if m["name"].endswith(model_updates.SUFFIX):
             continue
-        shown.append({"name": m["name"], "size_gb": m["size_gb"], "has_previous": model_updates.backup_name(m["name"]) in names,
+        shown.append({"name": m["name"], "size_gb": m["size_gb"], "shared": bool(m["digest"]) and real.count(m["digest"]) > 1,
+                      "has_previous": model_updates.backup_name(m["name"]) in names,
                       "version": model_list.version_state(listed.get(m["name"], {}), m["digest"])})
     return {
         "ollama": ollama_state(models),

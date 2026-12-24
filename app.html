@@ -162,6 +162,7 @@ nav{padding:4px 8px}
 .page>p{color:var(--ink2);margin:4px 0 20px;max-width:62ch}
 .page h3{font-size:14px;font-weight:600;margin:28px 0 8px}
 .item{border-top:1px solid var(--line)}
+.sm{display:none}@media(max-width:480px){.lg{display:none}.sm{display:inline}.tools .seg button{padding-inline:8px}.tools{gap:4px}}.srcs{margin-top:18px}.srcs>b{display:block;font-weight:600;margin-bottom:8px}.srcs summary .n{min-width:20px;font-variant-numeric:tabular-nums;color:var(--ink2)}.srcs .psg{white-space:pre-wrap;overflow-wrap:anywhere}
 .item:last-child{border-bottom:1px solid var(--line)}
 .item>summary{list-style:none;cursor:pointer;padding:12px 2px;display:flex;gap:12px;align-items:baseline}
 .item>summary::-webkit-details-marker{display:none}
@@ -172,7 +173,7 @@ nav{padding:4px 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .tpl{border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left}
 .tpl:hover{background:var(--soft)}
-.tpl b{display:block;font-weight:600}
+.tpl{overflow:hidden}.tpl b{display:block;font-weight:600}.shot{display:block;position:relative;aspect-ratio:16/10;margin:-14px -14px 12px;overflow:hidden;border-bottom:1px solid var(--line);background:#fff;container-type:inline-size}.shotmsg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#444}.shot iframe{position:absolute;inset:0 auto auto 0;width:1280px;height:800px;border:0;transform-origin:0 0;transform:scale(calc(100cqw/1280px));pointer-events:none}
 label.fld{display:block;margin-bottom:14px}
 label.fld>span{display:block;font-weight:500;margin-bottom:5px}
 .inp{width:100%;border:1px solid var(--line);background:var(--raise);border-radius:8px;padding:8px 10px}
@@ -217,9 +218,9 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
 .specs dt{color:var(--ink2);font-size:12.5px}.specs dd{margin:2px 0 0;font-weight:500}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
 .mh h3{font-size:15px;font-weight:600;margin:0}
-.mrow{display:grid;grid-template-columns:minmax(0,1fr) 138px 104px;gap:14px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 138px 190px;gap:14px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
 .mrow:last-child{border-bottom:1px solid var(--line)}
-.mrow b{font-weight:500}.mrow .btn{width:100%}
+.mrow b{font-weight:500}.mrow .btn{width:100%}.actn{display:flex;gap:8px;justify-content:flex-end}.actn .btn{width:auto;min-width:104px}.actn .btn.rm{min-width:0;border-color:transparent;background:none;color:var(--del)}
 .mrow .prog{grid-column:1/-1}
 .prog i{display:block;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin-bottom:5px}
 .prog i b{display:block;height:100%;background:var(--ink);transition:width .4s}
@@ -233,7 +234,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
 .dot.on{background:var(--add)}.dot.wait{background:var(--warn)}
 @media(max-width:1080px){#grip{display:none}#rev{position:fixed;inset:0 0 0 auto;width:min(620px,100%)!important;max-width:none;min-width:0;z-index:30;box-shadow:var(--shadow)}}
 @media(max-width:760px){
-  .specs{grid-template-columns:1fr 1fr}.mrow{grid-template-columns:minmax(0,1fr) 104px}.mrow .fit{grid-column:1;grid-row:2;font-size:12.5px}.mrow .actn{grid-column:2;grid-row:1/3}
+  .specs{grid-template-columns:1fr 1fr}.mrow{grid-template-columns:minmax(0,1fr) 104px}.mrow .fit{grid-column:1;grid-row:2;font-size:12.5px}.mrow .actn{grid-column:2;grid-row:1/3;flex-direction:column}
   #side{position:fixed;inset:0 auto 0 0;z-index:40;width:min(290px,86vw);box-shadow:var(--shadow)}
   #app:not(.side-off) #shade{display:block;position:fixed;inset:0;z-index:35;background:rgba(10,10,14,.4)}
   .thread .more{opacity:1;background:none}.thread .age{margin-right:24px}
@@ -253,7 +254,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
     <div class="side-top"><span class="grow">Evolve AI</span><button class="ib" id="sideClose" aria-label="Hide sidebar"></button></div>
     <nav id="nav"></nav>
     <div id="threads"></div>
-    <div class="side-foot"><button class="row" id="nodeBtn"></button><button class="row" id="openSettings"></button></div>
+    <div class="side-foot"><button class="row" id="nodeBtn"></button><button class="row" id="openSecure"></button><button class="row" id="openSettings"></button></div>
   </aside>
   <div id="shade"></div>
   <main id="main">
@@ -270,7 +271,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
         <input type="file" id="file" multiple hidden aria-label="Attach files">
         <div class="tools">
           <button type="button" class="ib" id="attach" aria-label="Attach PDF, text or code files" title="Attach PDF, text or code files"></button>
-          <div class="seg" role="group" aria-label="Mode"><button type="button" data-mode="chat">Chat</button><button type="button" data-mode="code">Code</button></div>
+          <div class="seg" role="group" aria-label="Mode"><button type="button" data-mode="chat">Chat</button><button type="button" data-mode="code">Code</button><button type="button" data-mode="docs" aria-label="Documents"><span class="lg">Documents</span><span class="sm">Docs</span></button></div>
           <button type="button" class="pick" id="modelBtn" aria-haspopup="menu" aria-expanded="false"></button>
           <span class="grow"></span>
           <button type="button" class="ib" id="mic" aria-label="Dictate" title="Dictate (uses your browser's speech service)"></button>
@@ -300,12 +301,18 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
       <div class="flex" style="margin-top:8px"><button class="btn pri" id="keySave">Save key</button><button class="btn" id="keyDel">Remove key</button><span class="muted" id="keyMsg"></span></div></section>
     <section><h3>Appearance</h3><div class="flex" style="margin-top:8px"><div class="seg" role="group" aria-label="Theme" id="themes"><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div></section>
     <section><h3>Your name</h3><div class="flex" style="margin-top:8px"><input class="inp grow" id="name" autocomplete="given-name" aria-label="Your name"><button class="btn" id="nameSave">Save name</button></div></section>
-    <section><h3>Screen lock</h3><p>Hides the app in this browser after 15 minutes idle. It doesn't encrypt your files.</p>
-      <form id="lockForm"><div class="flex"><input class="inp grow" id="lkMail" type="email" autocomplete="username" placeholder="Email" aria-label="Email"><input class="inp grow" id="lkPass" type="password" autocomplete="new-password" placeholder="Password" aria-label="Password"></div>
-      <div class="flex" style="margin-top:8px"><button class="btn" id="lkSave">Turn on lock</button><button type="button" class="btn" id="lkNow">Lock now</button><button type="button" class="btn danger" id="lkOff">Turn off lock</button></div></form></section>
     <section><h3>Setup</h3><div class="flex" style="margin-top:8px"><button class="btn" id="suAgain">Check this computer again</button></div></section>
+    <section id="bgSec"><h3 id="bgT"></h3><p id="bgP"></p><button class="btn" id="bgGo" hidden>Restart Evolve</button></section>
     <section><a href="/classic">Open the previous interface</a></section>
   </div>
+</dialog>
+<dialog id="secure" aria-labelledby="secT">
+  <div class="dh"><h2 id="secT">Security</h2><button class="ib" data-close aria-label="Close"></button></div>
+  <div class="db"><section><h3 id="lkHead"></h3>
+    <p>Set an email and password to lock Evolve in this browser. It locks after 15 minutes without activity, or whenever you choose. They stay on this device.</p>
+    <form id="lockForm"><label class="fld"><span>Email</span><input class="inp" id="lkMail" type="email" autocomplete="username"></label><label class="fld"><span id="lkPassT">Password</span><input class="inp" id="lkPass" type="password" autocomplete="new-password"></label>
+    <div class="flex"><button class="btn pri" id="lkSave"></button><button type="button" class="btn" id="lkNow">Lock now</button><button type="button" class="btn danger" id="lkOff">Turn off lock</button></div></form>
+    <p style="margin:14px 0 0">The lock hides the app from people using this browser. It doesn't encrypt your files.</p></section></div>
 </dialog>
 <dialog id="ask" aria-labelledby="askT"><form method="dialog"><div class="dh"><h2 id="askT"></h2></div><div class="db"><p id="askP" class="muted"></p><input class="inp" id="askI" aria-label="Name"><div class="flex" style="justify-content:flex-end;margin-top:16px"><button class="btn" value="no" formnovalidate>Cancel</button><button class="btn pri" value="yes" id="askY"></button></div></div></form></dialog>
 <div id="lock" hidden><form><h2>Evolve AI is locked</h2><label class="fld"><span>Email</span><input class="inp" id="ulMail" type="email" autocomplete="username"></label><label class="fld"><span>Password</span><input class="inp" id="ulPass" type="password" autocomplete="current-password"></label><button class="btn pri" style="width:100%">Unlock</button><p class="bad" id="ulMsg" role="alert" style="margin-top:10px"></p></form></div>
@@ -314,14 +321,14 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
 'use strict';
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}}};
-const ICON={net:'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 8l-5 8M13 8l5 8M7 18h10',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',book:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',flask:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',cpu:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',side:'M4 5h16v14H4zM10 5v14',review:'M4 5h16v14H4zM14 5v14M7 9h4M7 13h3',x:'M6 6l12 12M18 6L6 18',up:'M12 19V5M6 11l6-6 6 6',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',dots:'M5 12h.01M12 12h.01M19 12h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',check:'M5 12l5 5 9-10',code:'M8 7l-5 5 5 5M16 7l5 5-5 5',page:'M4 5h16v14H4zM4 9h16',help:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01',pin:'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'};
+const ICON={net:'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 8l-5 8M13 8l5 8M7 18h10',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',book:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',flask:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',cpu:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',side:'M4 5h16v14H4zM10 5v14',review:'M4 5h16v14H4zM14 5v14M7 9h4M7 13h3',x:'M6 6l12 12M18 6L6 18',up:'M12 19V5M6 11l6-6 6 6',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',dots:'M5 12h.01M12 12h.01M19 12h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',check:'M5 12l5 5 9-10',code:'M8 7l-5 5 5 5M16 7l5 5-5 5',page:'M4 5h16v14H4zM4 9h16',help:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01',pin:'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'};
 function icon(n){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',ICON[n]);s.append(p);return s}
 function el(tag,props,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v===true?'':v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
 let toastT;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3200)}
 async function api(path,body){
   let r;
   try{r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
-  catch{throw new Error("Can't reach the Evolve server. Check that it's still running in your terminal.")}
+  catch{throw new Error("Can't reach the Evolve server. Open the Evolve AI app on this computer to start it.")}
   let d=null;try{d=await r.json()}catch{}
   if(!r.ok||!d)throw new Error((d&&d.error)||`The server returned an error (${r.status}).`);
   return d;
@@ -341,6 +348,8 @@ const newId=()=>'chat-'+Date.now().toString(36)+'-'+Math.random().toString(36).s
 /* ---------- parsing model replies ---------- */
 const EXT={python:'py',py:'py',html:'html',javascript:'js',js:'js',css:'css',typescript:'ts',ts:'ts',json:'json',jsx:'jsx',tsx:'tsx'};
 function parseReply(text){
+  const sr=(text||'').match(SRC_FENCE);if(sr){let s=[];try{s=JSON.parse(sr[1])}catch{}return{parts:[{t:'text',v:text.replace(SRC_FENCE,'')}],files:[],sources:Array.isArray(s)?s:[]}}
+  const tp=readTpl(text);if(tp){const f=tplFile(tp.id,tp.content);return{parts:[{t:'text',v:text.replace(TPL_FENCE,'')}],files:f?[f]:[]}}
   const parts=[],files=[],used=new Set();let at=0,m;
   const re=/```([\w+#-]*)[ \t]*([^\n`]*)\n([\s\S]*?)(?:\n?```|$)/g;
   while((m=re.exec(text))){
@@ -350,6 +359,7 @@ function parseReply(text){
     const isName=s=>/^[\w][\w.\-/]*\.\w{1,5}$/.test(s)&&!s.includes('..');
     let name=info.replace(/^(file(name)?|title)\s*[:=]\s*/i,'').replace(/["']/g,'').trim();
     if(!isName(name)){const f=code.match(/^\s*(?:#|\/\/|<!--|\/\*)\s*([\w.\-/]+\.\w{1,5})\s*(?:-->|\*\/)?\s*\n/);name=f&&isName(f[1])?f[1]:''}
+    if(!name){const f=code.match(/^\s*([\w][\w.\-/]*\.(?:html?|css|js|py|json|md|txt))[ \t]*\n/);if(f&&isName(f[1])){name=f[1];code=code.slice(f[0].length)}}
     if(!name&&lang==='html')name='index.html';
     if(!name&&(lang==='python'||lang==='py')&&/^\s*(def|class|import|from)\s/m.test(code))name=/^\s*def test_/m.test(code)?'test_solution.py':'solution.py';
     if(name){let n=name,k=2;while(used.has(n))n=name.replace(/(\.\w+)$/,`_${k++}$1`);used.add(n);files.push({path:n,content:code.replace(/\s*$/,'\n')});parts.push({t:'file',v:n})}
@@ -359,6 +369,36 @@ function parseReply(text){
   if(at<text.length)parts.push({t:'text',v:text.slice(at)});
   return{parts,files};
 }
+/* ---------- templates: the design stays fixed, only the content changes ---------- */
+const TPL={};
+const RESTART='Evolve was updated. Restart it from Settings, or stop and start it in Terminal, then refresh this page.';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fillTpl(t,c){
+  const run=(t,st)=>t.replace(/\{\{#(\w+)\}\}([\s\S]*?)\{\{\/\1\}\}/g,(_,k,b)=>(Array.isArray(st[0][k])?st[0][k]:[]).map((x,i)=>run(b,[{...x,'@':i},...st])).join(''))
+    .replace(/\{\{json:(\w+)\}\}/g,(_,k)=>JSON.stringify(st[0][k]).replace(/</g,'\\u003c')).replace(/\{\{([\w@]+)\}\}/g,(_,k)=>{const s=st.find(o=>Object.hasOwn(o,k));return esc(s?s[k]:'')});
+  const n=c.name||'';return run(t,[{...c,name_length:Math.max(4,n.length*.52+1),longest_word:Math.max(3,...n.split(/\s+/).map(w=>w.length))*.6+.35}]);
+}
+/* pages without marked fields: every piece of visible text becomes a field */
+function textNodes(d){const w=d.createTreeWalker(d.documentElement,NodeFilter.SHOW_TEXT),out=[];while(w.nextNode()){const n=w.currentNode;if(n.data.trim()&&!/^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentNode.nodeName))out.push(n)}return out}
+const parseHtml=h=>new DOMParser().parseFromString(h,'text/html');
+async function loadTpl(id){
+  if(TPL[id])return TPL[id];
+  const meta=(await api('/templates.json')).find(x=>x.id===id);if(!meta)throw new Error("That template isn't available any more.");
+  if(meta.rich)TPL[id]=await api('/api/template?id='+encodeURIComponent(id)).catch(e=>{throw/404/.test(e.message)?new Error(RESTART):e});
+  else{const c={};textNodes(parseHtml(meta.html)).forEach((n,i)=>c['text'+i]=n.data.trim());TPL[id]={html:meta.html,content:c,themes:{},plain:true}}
+  TPL[id].name=meta.name;return TPL[id];
+}
+function tplFile(id,content){
+  const t=TPL[id];if(!t)return null;let html;
+  if(t.plain){const d=parseHtml(t.html);textNodes(d).forEach((n,i)=>{const v=content['text'+i];if(typeof v==='string')n.data=n.data.replace(n.data.trim(),()=>v)});html='<!doctype html>\n'+d.documentElement.outerHTML}
+  else html=fillTpl(t.html,content);
+  return{path:'index.html',content:html};
+}
+const TPL_FENCE=/\n*```evolve-template\n([\s\S]*?)\n```\s*$/;
+const SRC_FENCE=/\n*```evolve-sources\n([\s\S]*?)\n```\s*$/;
+const plainText=t=>(t||'').replace(SRC_FENCE,'').replace(TPL_FENCE,'');
+function readTpl(text){const m=(text||'').match(TPL_FENCE);if(!m)return null;try{const x=JSON.parse(m[1]);return x&&x.id&&x.content?x:null}catch{return null}}
+async function useTemplate(id){const t=await loadTpl(id);newTask();if(S.mode==='docs')setMode('chat');S.tpl={id,content:t.content};setTitle(t.name);draw();review([tplFile(id,t.content)]);hint()}
 function inline(s){const out=[];s.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).forEach(x=>{if(!x)return;if(x.length>2&&x[0]==='`')out.push(el('code',{},x.slice(1,-1)));else if(x.startsWith('**')&&x.length>4)out.push(el('strong',{},x.slice(2,-2)));else out.push(x)});return out}
 function prose(text){
   const out=[];let list=null,para=[];
@@ -374,7 +414,7 @@ function prose(text){
 const codeBox=(label,code)=>el('div',{class:'code'},el('header',{},label,el('button',{class:'ib','aria-label':'Copy code',onclick:()=>copy(code)},icon('copy'))),el('pre',{},code));
 
 /* ---------- sidebar ---------- */
-const NAV=[['new','plus','New task'],['search','search','Search'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Templates'],['net','net','Network'],['node','cpu','This computer']];
+const NAV=[['new','plus','New task'],['search','search','Search'],['docs','folder','Documents'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Templates'],['net','net','Network'],['node','cpu','This computer']];
 function drawNav(){$('nav').replaceChildren(...NAV.map(([k,i,t])=>el('button',{class:'row','aria-current':S.view===k||(k==='new'&&S.view==='task'&&!S.id)?'true':null,onclick:()=>{if(k==='search')return openSearch();k==='new'?newTask():go(k);narrowClose()}},icon(i),el('span',{class:'grow'},t),k==='node'&&S.models.some(m=>m.version==='update'&&!m.has_previous)?el('span',{class:'dot wait',role:'img','aria-label':'Model update available',style:'margin:0 4px'}):null,k==='search'?el('span',{class:'kbd'},/Mac/.test(navigator.platform)?'⌘K':'Ctrl K'):null)))}
 const parseTs=s=>new Date((s||'').replace(' ','T'));
 function age(s){const m=(Date.now()-parseTs(s))/6e4;if(!(m>=1))return 'now';if(m<60)return Math.floor(m)+'m';if(m<1440)return Math.floor(m/60)+'h';if(m<43200)return Math.floor(m/1440)+'d';return Math.floor(m/43200)+'mo'}
@@ -420,15 +460,17 @@ $('askI').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();
 
 /* ---------- task view ---------- */
 function setTitle(t){S.title=t;$('title').textContent=t;document.title=t&&t!=='New task'?t+' · Evolve AI':'Evolve AI'}
-function newTask(){saveDraft();S.view='task';S.id='';S.msgs=[];store.set('evolve_active_chat_id','');setTitle('New task');setFiles([]);showRev(false);draw();restoreDraft();$('input').focus()}
+function newTask(){saveDraft();S.tpl=null;hint();S.view='task';S.id='';S.msgs=[];store.set('evolve_active_chat_id','');setTitle('New task');setFiles([]);showRev(false);draw();restoreDraft();$('input').focus()}
 async function openTask(id){
-  saveDraft();S.view='task';S.id=id;store.set('evolve_active_chat_id',id);S.msgs=[];setTitle(S.chats.find(c=>c.id===id)?.title||'Task');setFiles([]);showRev(false);draw();restoreDraft();
+  saveDraft();S.tpl=null;S.view='task';S.id=id;const past=S.chats.find(c=>c.id===id)?.mode==='docs';if(past||S.mode==='docs')setMode(past?'docs':'chat');hint();store.set('evolve_active_chat_id',id);S.msgs=[];setTitle(S.chats.find(c=>c.id===id)?.title||'Task');setFiles([]);showRev(false);draw();restoreDraft();
   const live=S.busy.get(id);if(live){S.msgs=live.msgs;draw(true);return}
   try{const c=await api('/api/chats/get?id='+encodeURIComponent(id));if(S.id!==id)return;
     if(!c.id){newTask();return}
-    setTitle(c.title);S.msgs=(c.messages||[]).map(m=>({role:m.role,text:m.text}));draw(true)}
+    setTitle(c.title);const last=(c.messages||[]).map(m=>readTpl(m.text)).filter(Boolean).pop();if(last){await loadTpl(last.id).catch(e=>toast(e.message));if(S.id!==id)return;S.tpl=last}
+    S.msgs=(c.messages||[]).map(m=>({role:m.role,text:m.text}));draw(true)}
   catch(e){if(S.id===id)$('view').replaceChildren(el('div',{class:'page'},e.message))}
 }
+function hint(){$('input').placeholder=S.tpl?'Describe what to change, such as the name, menu or colours':S.mode==='docs'?'Ask a question about your documents':'Describe a task or ask a question'}
 function saveDraft(){S.drafts[S.id]=$('input').value}
 function restoreDraft(){$('input').value=S.drafts[S.id]||'';grow();syncSend()}
 const SUG=[['code','code','Write slugify(text) in Python with tests for accents, symbols and empty text'],['page','code','Build a landing page for a private clinic with a booking form'],['help','chat','Explain what a race condition is, with a small example']];
@@ -456,7 +498,7 @@ function drawMsg(m){
   }
   if(m.pending){const t=el('span',{class:'shim'},'Working');m.tick=t;return el('div',{class:'a',role:'status'},t)}
   if(m.error)return el('div',{class:'err',role:'alert'},el('p',{},m.error),el('button',{class:'btn',onclick:()=>retry(m)},'Try again'));
-  const{parts,files}=m.parsed||(m.parsed=parseReply(m.text)),box=el('div',{class:'a'});
+  const{parts,files,sources}=m.parsed||(m.parsed=parseReply(m.text)),box=el('div',{class:'a'});
   if(m.meta){
     const bits=[`Worked for ${m.meta.sec<60?m.meta.sec+'s':Math.floor(m.meta.sec/60)+'m '+m.meta.sec%60+'s'}`],L=m.meta.lessons||[],U=m.meta.urls||[];
     if(L.length)bits.push(`used ${L.length} lesson${L.length>1?'s':''}`);
@@ -465,6 +507,8 @@ function drawMsg(m){
   }
   parts.forEach(p=>{if(p.t==='text')box.append(...prose(p.v));else if(p.t==='code')box.append(codeBox(p.lang,p.v.replace(/\n$/,'')))});
   if(files.length)box.append(changesCard(m,files));
+  if(sources?.length)box.append(el('div',{class:'srcs'},el('b',{},'From your documents'),...sources.map(s=>el('details',{class:'item'},el('summary',{},el('span',{class:'n'},String(s.n)),el('span',{class:'grow'},s.file),el('span',{class:'muted'},s.place||'')),
+    el('div',{class:'in'},el('p',{class:'psg'},s.text),el('button',{class:'btn',onclick:()=>api('/api/docs/open',{id:s.id}).catch(e=>toast(e.message))},'Show the file'))))));
   return box;
 }
 function changesCard(m,files){
@@ -477,7 +521,7 @@ function changesCard(m,files){
 }
 async function send(text,typed=text){
   const fresh=!S.id;if(fresh)S.id=newId();
-  const id=S.id,mode=S.mode,t0=Date.now();
+  const id=S.id,mode=S.mode,t0=Date.now(),tpl=S.tpl;
   if(fresh){setTitle(typed.replace(/\s+/g,' ').slice(0,45));store.set('evolve_active_chat_id',id)}
   S.msgs=S.msgs.filter(m=>!m.error);
   S.msgs.push({role:'user',text});const wait={role:'assistant',pending:true};S.msgs.push(wait);
@@ -486,20 +530,28 @@ async function send(text,typed=text){
     await api('/api/chats/upsert',{id,title:fresh?S.title:'',mode,message:text});loadThreads();
     api('/api/recall/save',{text:typed,role:'user'}).catch(()=>{});
   }catch(e){toast("This task isn't being saved: "+e.message)}
-  await answer(id,msgs,wait,mode,t0);
+  await answer(id,msgs,wait,mode,t0,tpl);
 }
-async function answer(id,msgs,wait,mode,t0){
+async function answer(id,msgs,wait,mode,t0,tpl){
   const tick=setInterval(()=>{if(wait.tick)wait.tick.textContent=`Working for ${Math.round((Date.now()-t0)/1000)}s`},1000);
   let done;
   try{
     const cloud=S.model.startsWith('cloud:'),name=store.get('evolve_user_name');
     const note=`Today is ${new Date().toLocaleString('en-US',{dateStyle:'full',timeStyle:'short'})}.`+(name?` The user's name is ${name}.`:'');
-    const body={mode,messages:[{role:'system',content:note},...msgs.filter(m=>m.text).map(m=>({role:m.role,content:m.text}))]};
+    const body={mode,messages:[{role:'system',content:note},...msgs.filter(m=>m.text).map(m=>({role:m.role,content:plainText(m.text)}))]};
     if(cloud){body.provider=store.get('evolve_byok_provider');body.api_key=store.get('evolve_byok_key')}else{if(!S.model)throw new Error('No model is available. Start Ollama, or add your own API key in Settings.');body.model=S.model}
-    const d=await api('/api/chat',body);
+    let d;
+    if(tpl){
+      const e=await api('/api/template/edit',{content:tpl.content,themes:TPL[tpl.id].themes,request:[...msgs].reverse().find(m=>m.role==='user').text,model:body.model,provider:body.provider,api_key:body.api_key});
+      const next={id:tpl.id,content:e.content};if(S.id===id)S.tpl=next;
+      d={reply:e.changed.length?e.reply+'\n\n```evolve-template\n'+JSON.stringify(next)+'\n```':e.reply,model:cloud?PROV[body.provider]+' (your key)':S.model+' (Local Ollama)'};
+    }else if(mode==='docs'){
+      const e=await api('/api/docs/ask',body);
+      d={reply:e.sources.length?e.reply+'\n\n```evolve-sources\n'+JSON.stringify(e.sources)+'\n```':e.reply,model:cloud?PROV[body.provider]+' (your key)':S.model+' (Local Ollama)'};
+    }else d=await api('/api/chat',body);
     done={role:'assistant',text:d.reply,meta:{sec:Math.max(1,Math.round((Date.now()-t0)/1000)),model:d.model,lessons:d.lessons,urls:d.fetched_urls}};
     api('/api/chats/append',{id,role:'assistant',text:d.reply}).then(loadThreads).catch(()=>toast("The reply couldn't be saved"));
-  }catch(e){done={role:'assistant',error:e.message,mode}}
+  }catch(e){done={role:'assistant',error:e.message,mode,tpl}}
   clearInterval(tick);msgs[msgs.indexOf(wait)]=done;S.busy.delete(id);
   if(S.id===id&&S.view==='task'){
     S.msgs=msgs;const s=$('scroll'),near=s.scrollHeight-s.scrollTop-s.clientHeight<160;draw(near);
@@ -507,7 +559,7 @@ async function answer(id,msgs,wait,mode,t0){
   }else drawThreads();
   syncSend();
 }
-function retry(m){const id=S.id,msgs=S.msgs,wait={role:'assistant',pending:true};msgs[msgs.indexOf(m)]=wait;S.busy.set(id,{msgs});draw(true);syncSend();answer(id,msgs,wait,m.mode||S.mode,Date.now())}
+function retry(m){const id=S.id,msgs=S.msgs,wait={role:'assistant',pending:true};msgs[msgs.indexOf(m)]=wait;S.busy.set(id,{msgs});draw(true);syncSend();answer(id,msgs,wait,m.mode||S.mode,Date.now(),m.tpl)}
 
 /* ---------- review panel ---------- */
 function setFiles(f){S.files=f;S.diffs=null;S.result=null;S.rev++;$('revBtn').hidden=S.view!=='task'||!f.length}
@@ -562,8 +614,39 @@ $('grip').onkeydown=e=>{const d={ArrowLeft:40,ArrowRight:-40}[e.key];if(d){e.pre
 
 /* ---------- pages ---------- */
 let pageTimer;
-const PAGES={memory:['Lessons',pMemory],run:['Evolve loop',pRun],templates:['Templates',pTemplates],node:['This computer',pNode],net:['Network',pNet]};
+const PAGES={docs:['Documents',pDocs],memory:['Lessons',pMemory],run:['Evolve loop',pRun],templates:['Templates',pTemplates],node:['This computer',pNode],net:['Network',pNet]};
 function go(k){saveDraft();S.view=k;showRev(false);setTitle(PAGES[k][0]);draw();const p=el('div',{class:'page'});$('view').style.height='';$('view').replaceChildren(p);$('scroll').scrollTop=0;PAGES[k][1](p)}
+let docsCloudOk='';
+async function docsReady(){
+  try{const d=await api('/api/docs');if(!d.folders.length){toast('Add a folder first');go('docs');return false}}
+  catch(e){toast(/404/.test(e.message)?RESTART:e.message);return false}
+  if((S.model.startsWith('cloud:')||isCloudTag(S.model))&&docsCloudOk!==S.model){
+    if(!await ask('Send passages to a cloud model?','The model you chose runs outside this computer. Your question and the passages that match it will be sent to that provider. To keep everything here, choose an installed model.','Send them'))return false;
+    docsCloudOk=S.model}
+  return true;
+}
+async function pDocs(p){
+  p.append(el('h2',{},'Documents'),el('p',{},'Choose folders for Evolve to read. Then ask a question and see which file the answer came from. The files stay where they are, and the reading happens on this computer.'));
+  const box=el('div'),msg=el('p',{role:'status',class:'muted'}),path=el('input',{class:'inp grow',placeholder:'/Users/you/Documents/Contracts','aria-label':'Folder location',style:'min-width:200px'});let last='',busy=false;
+  const act=async(a,b,wait)=>{if(busy)return;busy=true;msg.className='muted';msg.textContent=wait||'';try{const d=await api('/api/docs/'+a,b);msg.textContent='';if(a==='add')path.value='';draw(d)}catch(e){msg.className='bad';msg.textContent=/404/.test(e.message)?RESTART:e.message}finally{busy=false}};
+  const askIt=()=>{newTask();setMode('docs');$('input').focus()};
+  const draw=d=>{
+    const key=JSON.stringify(d);if(key===last)return;last=key;const n=d.folders.reduce((a,f)=>a+f.files,0),j=d.job;
+    const form=el('form',{class:'flex',style:'margin-top:10px',onsubmit:e=>{e.preventDefault();if(path.value.trim())act('add',{path:path.value})}},path,el('button',{class:'btn'},'Add'));
+    box.replaceChildren(...[
+      el('div',{class:'flex',style:'margin-bottom:22px'},d.here&&d.picker?el('button',{class:'btn'+(n?'':' pri'),onclick:()=>act('pick',{},'Choose a folder in the window that opened on this computer')},'Add a folder'):null,n?el('button',{class:'btn pri',onclick:askIt},'Ask a question'):null,d.folders.length?el('button',{class:'btn',disabled:j.running,onclick:()=>act('refresh',{})},j.running?'Reading':'Check for changes'):null),
+      j.running?el('p',{class:'muted'},j.total?`Reading ${Math.min(j.done+1,j.total)} of ${j.total}: ${j.file}`:'Looking for documents'):null,
+      el('div',{},...d.folders.map(f=>el('div',{class:'mrow',style:'grid-template-columns:minmax(0,1fr) auto'},
+        el('div',{},el('b',{},f.name),el('div',{class:'muted',style:'overflow-wrap:anywhere'},f.path),el('div',{class:f.error?'bad':'muted'},f.error||`${f.files} document${f.files===1?'':'s'} ready`)),
+        el('button',{class:'btn',style:'width:auto','aria-label':'Remove '+f.name,onclick:async()=>{if(await ask('Remove '+f.name+'?','Evolve forgets what it read there. Your files are not deleted.','Remove'))act('remove',{id:f.id})}},'Remove'),
+        f.skipped.length?el('details',{class:'prog'},el('summary',{class:'muted',style:'cursor:pointer'},`${f.skipped.length} could not be read`),el('ul',{style:'margin:8px 0 0 18px'},...f.skipped.map(s=>el('li',{},s.name+': '+s.why)))):null))),
+      d.here?el('details',{style:'margin-top:22px',open:!d.picker},el('summary',{class:'muted',style:'cursor:pointer'},'Type a folder location instead'),form):el('p',{class:'muted'},'To add a folder, open Evolve on the computer that runs it.'),
+      el('p',{class:'muted',style:'margin-top:22px'},'Reads PDF, Word, Excel, PowerPoint, CSV, web pages and text. Scanned pages and older .doc or .xls files are not supported yet.')].filter(Boolean));
+  };
+  p.append(box,msg);
+  const load=async()=>{try{draw(await api('/api/docs'))}catch(e){msg.className='bad';msg.textContent=/404/.test(e.message)?RESTART:e.message}};
+  await load();clearInterval(pageTimer);pageTimer=setInterval(()=>p.isConnected?busy||path===document.activeElement||load():clearInterval(pageTimer),1200);
+}
 async function pMemory(p){
   p.append(el('h2',{},'Lessons'),el('p',{},'What Evolve has learned from failed attempts. Lessons marked "Test passed" are used in your tasks when they match the topic.'));
   try{const L=(await api('/api/lessons')).lessons;
@@ -591,9 +674,13 @@ function pRun(p){
     el('label',{class:'flex',style:'margin-bottom:16px'},ln,'Save a lesson if every attempt fails'),b),out);
 }
 async function pTemplates(p){
-  p.append(el('h2',{},'Templates'),el('p',{},'Open one to preview it, then save it to your workspace.'));
-  try{const T=await api('/templates.json');p.append(el('div',{class:'grid'},...T.map(t=>el('button',{class:'tpl',onclick:()=>{newTask();const files=[{path:t.id+'.html',content:t.html}];review(files)}},el('b',{},t.name),el('span',{class:'muted'},t.desc)))))}
-  catch(e){p.append(el('p',{class:'bad'},e.message))}
+  p.append(el('h2',{},'Templates'),el('p',{},'Open one, then say what to change. The design stays as it is while your words, prices and colours go in.'));
+  try{const T=await api('/templates.json');T.sort((a,b)=>!!b.rich-!!a.rich);
+    p.append(el('div',{class:'grid',style:'grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))'},...T.map(t=>{
+      const f=el('iframe',{sandbox:'allow-scripts',tabindex:'-1','aria-hidden':'true',scrolling:'no',loading:'lazy',title:''});
+      loadTpl(t.id).then(x=>f.srcdoc=tplFile(t.id,x.content).content).catch(e=>f.replaceWith(el('span',{class:'shotmsg'},e.message)));
+      return el('button',{class:'tpl',onclick:()=>useTemplate(t.id).catch(e=>toast(e.message))},el('span',{class:'shot'},f),el('b',{},t.name),el('span',{class:'muted'},t.desc))})));
+  }catch(e){p.append(el('p',{class:'bad'},e.message))}
 }
 async function pNode(p){
   const live=el('div');
@@ -665,10 +752,20 @@ async function pollModels(){
 function modelList(onChange){
   const box=el('div'),has=n=>S.models.some(m=>m.name===n);
   const act=async(path,model)=>{try{await api(path,{model});await pollModels()}catch(e){toast(e.message)}};
+  const remove=async m=>{
+    const x=S.models.find(y=>y.name===m.id)||{},rest=S.models.some(y=>y.name!==m.id&&!isCloudTag(y.name));
+    const yes=await ask('Remove '+m.name+'?',[m.cloud?'This takes it off your list. It uses no disk space.':x.shared?'Another installed model uses the same files, so no space is freed until you remove that one too.':`This deletes it from this computer${x.has_previous?', along with its saved previous version,':''} and frees ${x.has_previous?'at least':'about'} ${x.size_gb||m.size_gb} GB.`,
+      'Other apps that use Ollama lose it too.',S.model===m.id?(rest?'Evolve will switch to another installed model.':"You'll need to install another model or add an API key before you can chat."):'','You can install it again later.'].filter(Boolean).join(' '),'Remove');
+    if(!yes)return;
+    removing=m.id;draw();
+    try{await api('/api/models/remove',{model:m.id});hw=await api('/api/hardware').catch(()=>hw);toast(m.name+' is removed')}catch(e){toast(e.message==='The server returned an error (404).'?RESTART:e.message)}
+    removing='';await pollModels();draw();
+  };
+  let removing='';
   const draw=()=>{
     if(!box.isConnected&&box.dataset.on)return false;
     if(!hw)return;
-    const key=JSON.stringify([S.ollama,S.models,S.pulls,S.ups,S.model,showAll]);if(box.dataset.on===key)return;
+    const key=JSON.stringify([S.ollama,S.models,S.pulls,S.ups,S.model,showAll,removing,hw.disk_free_gb]);if(box.dataset.on===key)return;
     const focus=box.contains(document.activeElement)?document.activeElement.dataset.k:null;box.dataset.on=key;
     const rank={good:0,slow:1,cloud:2,no_disk:3,no_memory:4},rec=hw.recommended;
     const all=[...hw.models].sort((a,b)=>(b.id===rec)-(a.id===rec)||has(b.id)-has(a.id)||rank[a.rating]-rank[b.rating]);
@@ -682,7 +779,7 @@ function modelList(onChange){
         return el('div',{class:'mrow'},
           el('div',{},el('b',{},m.name),m.id===rec?el('span',{class:'muted'},'  Best for this computer'):null,el('div',{class:'muted'},[m.family,m.cloud?'needs an Ollama account':m.size_gb+' GB',m.about].filter(Boolean).join(' · '))),
           el('span',{class:'fit '+(f?f[1]:'')},f?f[0]:''),
-          el('div',{class:'actn'},run?el('button',{class:'btn','data-k':m.id,onclick:()=>act('/api/models/cancel',m.id)},'Cancel'):on?el('button',{class:'btn','data-k':m.id,'aria-pressed':String(S.model===m.id),disabled:S.model===m.id,onclick:()=>{setModel(m.id);draw();onChange&&onChange()}},S.model===m.id?'Selected':'Use this'):
+          el('div',{class:'actn'},run?el('button',{class:'btn','data-k':m.id,onclick:()=>act('/api/models/cancel',m.id)},'Cancel'):on?[el('button',{class:'btn rm','data-k':m.id+'rm','aria-label':'Remove '+m.name,disabled:!!removing||S.ollama!=='running'||S.ups[m.id]?.state==='running',onclick:()=>remove(m)},removing===m.id?'Removing':'Remove'),el('button',{class:'btn','data-k':m.id,'aria-pressed':String(S.model===m.id),disabled:S.model===m.id,onclick:()=>{setModel(m.id);draw();onChange&&onChange()}},S.model===m.id?'Selected':'Use this')]:
             el('button',{class:'btn'+(m.id===rec&&S.ollama==='running'?' pri':''),'data-k':m.id,'aria-label':(m.cloud?'Add ':'Install ')+m.name,disabled:S.ollama!=='running'||/^no_/.test(m.rating),onclick:()=>act('/api/models/install',m.id)},m.cloud?'Add':'Install')),
           run?el('div',{class:'prog'},el('i',{role:'progressbar','aria-label':'Installing '+m.name,'aria-valuenow':String(pc),'aria-valuemin':'0','aria-valuemax':'100'},el('b',{style:`width:${pc}%`})),el('span',{class:'muted n'},j.step==='checking'?(pc?'Checking the download':'Starting'):`${gb(j.done_bytes)} of ${gb(j.total_bytes)} GB, ${pc}%`)):null,
           j&&j.state==='error'&&!on?el('div',{class:'prog bad'},j.error):null,on?updateLine(m.id,act):null)}))].filter(Boolean));
@@ -709,7 +806,7 @@ function updateLine(id,act){
   if(m.version==='unknown')return line("Evolve hasn't tested this version yet.");
   return null;
 }
-function drawNode(){const on=S.node&&S.node.active;$('nodeBtn').replaceChildren(el('span',{style:'width:16px;display:grid'},el('span',{class:'dot '+(on?'on':'wait')})),on?'Node active':'Activate your node')}
+function drawNode(){const on=S.node&&S.node.active&&!S.off;$('nodeBtn').replaceChildren(el('span',{style:'width:16px;display:grid'},el('span',{class:'dot '+(on?'on':'wait')})),S.off?'Node offline':on?'Node active':'Activate your node')}
 $('nodeBtn').onclick=()=>{if(S.node?.active){go('node');narrowClose()}else openSetup()};
 $('suAgain').onclick=()=>{$('settings').close();openSetup()};
 $('suClose').onclick=()=>closeSetup();
@@ -775,14 +872,14 @@ function syncModel(){
 const loadModels=pollModels;
 $('modelBtn').onclick=async e=>{const b=e.currentTarget;if(menuBtn===b)return closeMenu();await loadModels();
   menu(b,[{head:'On this computer'},...(S.models.length?S.models.map(m=>({t:m.name,s:m.size_gb+' GB',on:S.model===m.name,f:()=>setModel(m.name)})):[{t:'Install a model',f:openSetup}]),{t:'Get more models',f:openSetup},{head:'Cloud'},...(hasKey()?[{t:PROV[store.get('evolve_byok_provider')],s:'your key',on:S.model.startsWith('cloud:'),f:()=>setModel('cloud:'+store.get('evolve_byok_provider'))}]:[]),{t:hasKey()?'Change API key':'Add an API key',f:openSettings}])};
-function setMode(m){S.mode=m;store.set('evolve_code_mode',m==='code'?'1':'0');document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)))}
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+function setMode(m){S.mode=m;hint();store.set('evolve_code_mode',m==='code'?'1':'0');document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)))}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(b.dataset.mode==='docs'&&S.tpl){newTask();}setMode(b.dataset.mode)});
 function grow(){const t=$('input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,220)+'px'}
 async function readPdf(f){
-  if(!window.pdfjsLib){const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-    await new Promise((ok,no)=>{const x=el('script',{src:base+'pdf.min.js'});x.onload=ok;x.onerror=()=>no(new Error('Reading a PDF needs an internet connection the first time'));document.head.append(x)});
+  if(!window.pdfjsLib){const base='/vendor/';
+    await new Promise((ok,no)=>{const x=el('script',{src:base+'pdf.min.js'});x.onload=ok;x.onerror=()=>no(new Error("The PDF reader couldn't load. Restart Evolve, then try again."));document.head.append(x)});
     pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js'}
-  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise.catch(()=>{throw new Error(f.name+" couldn't be opened")}),n=Math.min(pdf.numPages,15);let out='';
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise.catch(()=>{throw new Error(f.name+" couldn't be opened")}),n=Math.min(pdf.numPages,15);let out='';
   for(let i=1;i<=n;i++)out+=(await(await pdf.getPage(i)).getTextContent()).items.map(t=>t.str).join(' ')+'\n';
   if(!out.trim())throw new Error(f.name+' has no readable text. It may be a scan.');
   if(pdf.numPages>15||out.length>12000)toast('Only the first part of '+f.name+' was attached');
@@ -800,7 +897,7 @@ $('file').onchange=async e=>{for(const f of [...e.target.files]){
 function syncSend(){$('send').disabled=!$('input').value.trim()||S.busy.has(S.id)}
 $('input').addEventListener('input',()=>{grow();syncSend()});
 $('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('comp').requestSubmit()}});
-$('comp').onsubmit=e=>{e.preventDefault();const t=$('input').value.trim();if(!t||S.busy.has(S.id))return;if(S.node&&!S.node.active){openSetup();return}$('input').value='';S.drafts[S.id]='';grow();const a=atts;atts=[];drawAtts();send(t+a.map(f=>`\n\nAttached file ${f.name}:\n\`\`\`\n${f.text.trimEnd()}\n\`\`\``).join(''),t)};
+$('comp').onsubmit=async e=>{e.preventDefault();const t=$('input').value.trim();if(!t||S.busy.has(S.id))return;if(S.node&&!S.node.active){openSetup();return}if(S.mode==='docs'&&!S.tpl&&!await docsReady())return;$('input').value='';S.drafts[S.id]='';grow();const a=atts;atts=[];drawAtts();send(t+a.map(f=>`\n\nAttached file ${f.name}:\n\`\`\`\n${f.text.trimEnd()}\n\`\`\``).join(''),t)};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 if(!SR||!isSecureContext)$('mic').hidden=true; // browsers block the microphone on a plain Wi-Fi address
 $('mic').onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang=navigator.language||'en-US';rec.interimResults=false;
@@ -812,8 +909,18 @@ $('mic').onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang=navigator.
 function theme(t){t=t==='dark'?'dark':'light';store.set('evolve_theme',t);document.documentElement.dataset.theme=t;$('themes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)))}
 $('themes').querySelectorAll('button').forEach(b=>b.onclick=()=>theme(b.dataset.t));
 function keyState(){$('keyMsg').textContent=hasKey()?PROV[store.get('evolve_byok_provider')]+' key saved':'No key saved';$('keyDel').hidden=!hasKey()}
-function openSettings(){$('prov').value=store.get('evolve_byok_provider')||'gemini';$('key').value='';keyState();$('name').value=store.get('evolve_user_name');lockState();if(!$('settings').open)$('settings').showModal()}
+async function bgState(){
+  let on=null;try{on=(await api('/api/service')).background}catch{}
+  $('bgSec').hidden=on===null;$('bgGo').hidden=!on;$('bgT').textContent=on?'Runs in the background':'Running in Terminal';
+  $('bgP').textContent=on?'Evolve starts with this computer. You can close this window at any time.':'Evolve stops when that Terminal window closes. To run it without Terminal, run this once in the Evolve folder: python3 evolve_service.py install';
+}
+$('bgGo').onclick=async()=>{const b=$('bgGo');b.disabled=true;b.textContent='Restarting';
+  try{await api('/api/service/restart',{});let up=false;for(let i=0;i<40&&!up;i++){await new Promise(r=>setTimeout(r,i?700:1800));up=(await fetch('/api/service').catch(()=>null))?.ok}
+    if(up)return location.reload();toast("Evolve didn't come back. Open the Evolve AI app to start it.")}catch(e){toast(e.message)}
+  b.disabled=false;b.textContent='Restart Evolve'};
+function openSettings(){bgState();$('prov').value=store.get('evolve_byok_provider')||'gemini';$('key').value='';keyState();$('name').value=store.get('evolve_user_name');if(!$('settings').open)$('settings').showModal()}
 $('openSettings').onclick=openSettings;
+$('openSecure').onclick=()=>{lockState();$('secure').showModal()};
 $('keySave').onclick=()=>{const k=$('key').value.trim();if(!k){$('keyMsg').textContent='Paste a key first';return}store.set('evolve_byok_provider',$('prov').value);store.set('evolve_byok_key',k);$('key').value='';keyState();setModel('cloud:'+$('prov').value);suSync&&suSync()};
 $('keyDel').onclick=()=>{store.set('evolve_byok_key','');store.set('evolve_byok_provider','');keyState();loadModels().then(()=>suSync&&suSync())};
 $('nameSave').onclick=()=>{store.set('evolve_user_name',$('name').value.trim());toast('Name saved');if(S.view==='task'&&!S.id)draw()};
@@ -822,7 +929,7 @@ const SEC='evolve_security_v1',FLAG='evolve_security_locked',SEEN='evolve_last_a
 const sec=()=>{try{return JSON.parse(store.get(SEC)||'null')}catch{return null}};
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 function setLock(on){store.set(FLAG,on?'1':'0');$('lock').hidden=!on;$('app').inert=on||!$('setup').hidden;if(on){document.querySelectorAll('dialog[open]').forEach(d=>d.close());closeMenu();$('ulMail').focus()}}
-function lockState(){const s=sec();$('lkMail').value=s?s.email:'';$('lkPass').value='';$('lkSave').textContent=s?'Change password':'Turn on lock';$('lkNow').hidden=$('lkOff').hidden=!s}
+function lockState(){const s=sec();$('lkMail').value=s?s.email:'';$('lkPass').value='';$('lkSave').textContent=s?'Change password':'Turn on lock';$('lkPassT').textContent=s?'New password':'Password';$('lkHead').textContent=s?'Screen lock is on':'Screen lock is off';$('openSecure').replaceChildren(icon('lock'),el('span',{class:'grow'},'Security'),el('span',{class:'age'},s?'On':'Off'));$('lkNow').hidden=$('lkOff').hidden=!s}
 $('lockForm').onsubmit=async e=>{e.preventDefault();if(!crypto.subtle){toast('Screen lock only works on the computer that runs Evolve');return}const m=$('lkMail').value.trim().toLowerCase(),p=$('lkPass').value;if(!m||!p){toast('Enter an email and password');return}store.set(SEC,JSON.stringify({email:m,passHash:await hash(m+':'+p),created:Date.now()}));store.set(SEEN,String(Date.now()));lockState();toast('Screen lock is on')};
 $('lkNow').onclick=()=>setLock(true);
 $('lkOff').onclick=()=>{store.set(SEC,'');store.set(FLAG,'');lockState();toast('Screen lock is off')};
@@ -832,13 +939,13 @@ let lastSeen=0;['pointermove','keydown','pointerdown','wheel'].forEach(v=>addEve
 setInterval(()=>{if(sec()&&$('lock').hidden&&idle())setLock(true)},3e4);
 
 /* ---------- start ---------- */
-$('sideClose').append(icon('side'));$('sideOpen').append(icon('side'));$('revBtn').append(icon('review'));$('revClose').append(icon('x'));$('mic').append(icon('mic'));$('send').append(icon('up'));$('attach').append(icon('plus'));$('openSettings').append(icon('gear'),'Settings');
+$('sideClose').append(icon('side'));$('sideOpen').append(icon('side'));$('revBtn').append(icon('review'));$('revClose').append(icon('x'));$('mic').append(icon('mic'));$('send').append(icon('up'));$('attach').append(icon('plus'));$('openSettings').append(icon('gear'),'Settings');lockState();
 document.querySelectorAll('[data-close]').forEach(b=>{b.append(icon('x'));b.onclick=()=>b.closest('dialog').close()});
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d&&d.id!=='ask')d.close()}));
 $('sideClose').onclick=()=>setSide(false);$('sideOpen').onclick=()=>setSide(true);$('shade').onclick=()=>setSide(false);
 $('revBtn').onclick=()=>{const on=$('rev').hidden;showRev(on);if(on)drawRev()};$('revClose').onclick=()=>showRev(false);
 addEventListener('keydown',e=>{if(!$('lock').hidden)return;if($('setup').hidden&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!document.querySelector('dialog[open]'))openSearch()}if(!$('setup').hidden)return;if(e.key==='Escape'){if(menuBtn)closeMenu(true);else if(!document.querySelector('dialog[open]')&&!$('rev').hidden&&innerWidth<=1080)showRev(false)}});
-async function ram(){if(document.hidden||!$('lock').hidden)return;try{const r=await api('/api/resources');$('ram').textContent=`Memory ${Math.round(r.ram_pct)}%`}catch{$('ram').textContent=''}}
+async function ram(){if(document.hidden||!$('lock').hidden)return;try{const r=await api('/api/resources');$('ram').textContent=`Memory ${Math.round(r.ram_pct)}%`;if(S.off){S.off=false;drawNode()}}catch{$('ram').textContent='';S.off=true;drawNode()}}
 async function start(){
   S.started=true;theme(store.get('evolve_theme'));setMode(S.mode);setSide(!narrow());drawModel();draw();syncSend();
   drawNode();api('/api/node').then(n=>{S.node=n;drawNode();if(!n.active)openSetup()}).catch(()=>{});

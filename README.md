@@ -8,7 +8,9 @@ Local-first, self-improving coding architecture using Ollama, pytest sandboxes, 
 3. Run `python evolve_cli.py --prompt "..." --test path/to/test.py --out solution.py`
 
 ## App
-Run `python3 node_server.py serve`, then open http://127.0.0.1:8765. The previous interface is at `/classic`.
+Run `python3 evolve_service.py install` once. Evolve then runs in the background, starts when you log in, and has an
+**Evolve AI** icon. `python3 evolve_service.py uninstall` removes that and keeps your data. This works on Mac, and on Linux
+with systemd. Elsewhere, run `python3 node_server.py serve` and open http://127.0.0.1:8765. The previous interface is at `/classic`.
 
 The server can run code, so without an access key it only answers on this computer. To use another `--host`, set
 `EVOLVE_API_KEY` to a long random value. Browsers then ask for it: leave the username empty and use the key as the password.
@@ -24,12 +26,19 @@ including on Windows, received lessons are kept but not used.
 
 Nodes find each other on the same local network. Across the internet, use a private network such as Tailscale.
 
+## Ask your documents
+Add folders in **Documents**, then choose **Documents** next to the message box and ask. Evolve indexes PDF, Word, Excel,
+PowerPoint, CSV, HTML and text files into `docs.db` on this computer, finds matching passages and answers with sources.
+With a cloud model, the question and the matching passages go to that provider, and the app asks first. Folders can only be
+added from the computer that runs Evolve. `vendor/` holds unmodified copies of PDF.js (Apache 2.0) and pypdf (BSD 3-Clause).
+
 ## Approved models
 `models.json` lists the models Evolve offers and the exact versions that were tested. Nodes fetch it from `main` once a day
 and accept it only if it is signed by the key in `publisher_key.txt`. Updates are never automatic: the app keeps the old
 version, tests both on the same tasks, and lets the user keep the new one or go back. Publishers use `publish_models.py`.
 
-`portal.py` is the public website. `node_server.py` must not be put on a public host.
+`portal.py` serves the public website in `site/`. Sign-up uses Supabase: run `site/supabase.sql` there once, then set
+`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` on the host. Never put a secret key there. `node_server.py` must not be put on a public host.
 
 ## License
 Source-available under `LICENSE`. Commercial use requires written permission. Contributions follow the CLA in `CONTRIBUTING.md`.

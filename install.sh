@@ -37,6 +37,10 @@ main() {
   fi
 
   if [ -n "${EVOLVE_NO_START:-}" ]; then say "Installed."; return; fi
+  if [ "$(uname)" = Darwin ] || { command -v systemctl >/dev/null && systemctl --user show-environment >/dev/null 2>&1; }; then
+    say "Starting Evolve in the background"
+    exec "$dir/.venv/bin/python" "$dir/evolve_service.py" install </dev/null
+  fi
   say "Starting your node at http://127.0.0.1:8765. Keep this window open. Press Ctrl+C to stop."
   printf 'To start it again later: %s\n' "$dir/.venv/bin/python $dir/node_server.py serve"
   (

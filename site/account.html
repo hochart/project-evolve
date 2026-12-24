@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Evolve account</title><meta name="description" content="Create your Evolve account and install it on your computer."><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/site.css"></head>
+<body class="acct"><header class="top w"><a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.4" fill="#17181c"/><path d="M7 17V7h10M7 12h7M7 17h10" fill="none" stroke="#fff" stroke-width="2"/></svg>Evolve AI</a></header><main class="w">
+<div class="panel" id="load"><p>Checking your sign-in</p></div>
+<div class="panel" id="off" hidden><h1>Accounts open soon</h1><p>Sign-in isn't switched on for this site yet. Please come back later.</p></div>
+<div class="panel" id="in" hidden><h1>Get Evolve</h1><p>Enter your email and we'll send you a link. It creates your account, or signs you in if you already have one.</p>
+<form id="mail"><label>Email<input id="email" type="email" autocomplete="email" required maxlength="254"></label><button class="btn">Email me a link</button><p class="msg" id="m1" role="status"></p></form></div>
+<div class="panel" id="sent" hidden><h1>Check your email</h1><p>We sent a message to <b id="to"></b>. Open the link in it on this computer. If the email shows a code, you can type it here instead.</p>
+<form id="codeF"><label>Code<input class="code" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" maxlength="12" required></label><button class="btn">Sign in</button><p class="msg" id="m2" role="status"></p></form>
+<button class="link" id="again">Use another email or send it again</button></div>
+<div class="wide" id="home" hidden><h1>Install Evolve</h1><p>Do this once on the computer you want to use. After that you open Evolve from its icon.</p>
+<div class="os" role="group" aria-label="Your computer"><button data-os="mac">Mac</button><button data-os="linux">Linux</button><button data-os="win">Windows</button><button data-os="phone">Phone</button></div>
+<ol class="do" id="do"></ol><p id="note" hidden></p>
+<div class="who"><span>Signed in as <b id="me"></b></span><button class="link" id="out">Sign out</button><button class="link" id="del">Delete account</button></div><p class="msg" id="m3" role="status"></p></div>
+</main><script src="/config.js"></script><script src="/supabase.js"></script><script src="/account.js"></script></body></html>

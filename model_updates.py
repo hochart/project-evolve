@@ -116,5 +116,33 @@ def go_back(name: str) -> None:
     _jobs.pop(name, None)
 
 
+def remove(name: str) -> None:
+    """Delete an installed model, and any saved previous version of it, from this computer."""
+    from node_setup import _pulls
+    _busy(name)
+    if _pulls.get(name, {}).get("state") == "running":
+        raise ValueError("This model is still downloading. Cancel the download first.")
+    models = installed_models()
+    if models is None:
+        raise ValueError("Ollama isn't running on this computer.")
+    names = {m["name"] for m in models}
+    if name not in names or name.endswith(SUFFIX):
+        raise ValueError("That model isn't installed.")
+    try:
+        _call("/api/generate", {"model": name, "keep_alive": 0}, timeout=20)  # unload it, or its disk space stays in use
+    except OSError:
+        pass
+    try:
+        for n in (backup_name(name), name):
+            if n in names:
+                _call("/api/delete", {"model": n}, method="DELETE")
+    except OSError as e:
+        raise ValueError("Ollama couldn't remove this model. Try again, or restart Ollama first.") from e
+    if name in {m["name"] for m in installed_models() or []}:
+        raise ValueError("Ollama still lists this model. Restart Ollama, then try again.")
+    _jobs.pop(name, None)
+    _pulls.pop(name, None)
+
+
 def jobs() -> Dict[str, Dict]:
     return {n: {k: ({a: b for a, b in v.items() if a != "cancel"} if k == "pull" else v) for k, v in dict(j).items()} for n, j in list(_jobs.items())}
