@@ -256,7 +256,7 @@ def models_status() -> Dict:
     shown = []
     real = [m["digest"] for m in models or [] if not m["name"].endswith(model_updates.SUFFIX)]
     for m in models or []:
-        if m["name"].endswith(model_updates.SUFFIX):
+        if m["name"].endswith(model_updates.SUFFIX) or m["name"].startswith("bge-m3"):  # bge-m3 only searches Intra Source, it can't chat
             continue
         shown.append({"name": m["name"], "size_gb": m["size_gb"], "shared": bool(m["digest"]) and real.count(m["digest"]) > 1,
                       "has_previous": model_updates.backup_name(m["name"]) in names,

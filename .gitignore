@@ -22,3 +22,5 @@ models_cache.json
 sites/
 about_me.json*
 team.json*
+intra.db*
+intra_files/

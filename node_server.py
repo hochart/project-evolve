@@ -2,6 +2,7 @@ import about_me
 import chats_store
 import computer_info
 import docs
+import intra
 import model_list
 import model_updates
 import node_setup
@@ -3596,6 +3597,13 @@ def make_handler(db_path: str, api_key: str = ""):
                 except (ValueError, OSError) as e:
                     self._send_json(400, {"error": str(e)})
                 return
+            if _gp in ("/api/intra", "/api/intra/view"):
+                try:
+                    q = parse_qs(urlparse(self.path).query)
+                    self._send_json(200, intra.view(int(q.get("id", ["0"])[0])) if _gp.endswith("view") else {**intra.status(), "here": is_loopback(self.client_address[0]), "me": p2p._node_name()})
+                except ValueError as e:
+                    self._send_json(400, {"error": str(e)})
+                return
             if _gp == "/api/docs":
                 self._send_json(200, {**docs.status(), "here": is_loopback(self.client_address[0])})
                 return
@@ -3869,6 +3877,47 @@ def make_handler(db_path: str, api_key: str = ""):
                     else:
                         self._send_json(404, {"error": "Not found"})
                 except (ValueError, TypeError, OSError) as e:
+                    self._send_json(400, {"error": str(e)})
+                return
+
+            if self.path.startswith("/api/intra/"):
+                action, here = self.path[len("/api/intra/"):], is_loopback(self.client_address[0])
+                num = lambda k: int(body.get(k) or 0)
+                try:
+                    if action == "ask":
+                        self._send_json(200, intra.ask(body))
+                        return
+                    if action == "open":
+                        if not here:
+                            raise ValueError("Do this on the computer that runs Evolve.")
+                        intra.reveal(num("id"), num("source"))
+                        self._send_json(200, {"ok": True})
+                        return
+                    if action == "file":
+                        intra.add_file(str(body.get("name") or ""), str(body.get("data") or ""))
+                    elif action == "text":
+                        intra.add_text(str(body.get("title") or ""), str(body.get("text") or ""))
+                    elif action == "web":
+                        intra.add_web(str(body.get("url") or ""), bool(body.get("more")), here)
+                    elif action == "approve":
+                        intra.approve([int(i) for i in body.get("ids") or []], str(body.get("expires") or ""), str(body.get("by") or "").strip() or p2p._node_name())
+                    elif action == "remove":
+                        intra.remove(num("id"))
+                    elif action == "check":
+                        intra.check_web(force=True)
+                    elif action == "meaning":
+                        intra.index_meaning(install=True) if body.get("on") else intra.stop_meaning()
+                    elif action == "test-add":
+                        intra.add_test(str(body.get("question") or ""), str(body.get("expect") or ""))
+                    elif action == "test-remove":
+                        intra.remove_test(num("id"))
+                    elif action == "test-run":
+                        intra.run_tests(body)
+                    else:
+                        self._send_json(404, {"error": "Not found"})
+                        return
+                    self._send_json(200, {**intra.status(), "here": here, "me": p2p._node_name()})
+                except (ValueError, TypeError) as e:
                     self._send_json(400, {"error": str(e)})
                 return
 

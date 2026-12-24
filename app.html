@@ -162,7 +162,7 @@ nav{padding:4px 8px}
 .page>p{color:var(--ink2);margin:4px 0 20px;max-width:62ch}
 .page h3{font-size:14px;font-weight:600;margin:28px 0 8px}
 .item{border-top:1px solid var(--line)}
-.sm{display:none}@media(max-width:480px){.lg{display:none}.sm{display:inline}.tools .seg button{padding-inline:8px}.tools{gap:4px}}.srcs{margin-top:18px}.srcs>b{display:block;font-weight:600;margin-bottom:8px}.srcs summary .n{min-width:20px;font-variant-numeric:tabular-nums;color:var(--ink2)}.srcs .psg{white-space:pre-wrap;overflow-wrap:anywhere}
+.sm{display:none}.seg button{white-space:nowrap}@media(max-width:900px){.lg{display:none}.sm{display:inline}.tools .seg button{padding-inline:8px}.tools{gap:4px}}.srcs{margin-top:18px}.srcs>b{display:block;font-weight:600;margin-bottom:8px}.srcs summary .n{min-width:20px;font-variant-numeric:tabular-nums;color:var(--ink2)}.srcs .psg{white-space:pre-wrap;overflow-wrap:anywhere}
 .item:last-child{border-bottom:1px solid var(--line)}
 .item>summary{list-style:none;cursor:pointer;padding:12px 2px;display:flex;gap:12px;align-items:baseline}
 .item>summary::-webkit-details-marker{display:none}
@@ -228,6 +228,8 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
 .prog i b{display:block;height:100%;background:var(--ink);transition:width .4s}
 .note{background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .note p{flex:1;min-width:220px}
+.proof{border-top:1px solid var(--line);padding:12px 2px}.proof:last-child{border-bottom:1px solid var(--line)}.proof blockquote{margin:0 0 6px;padding-left:12px;border-left:3px solid var(--add);white-space:pre-line;overflow-wrap:anywhere}.proof .muted{font-size:12.5px}.psg mark{background:var(--add-bg);color:inherit}
+.iadd{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-top:18px}.iadd .tadd{margin:0}.iadd .tadd[open]{flex-basis:100%;order:9}a.btn{color:inherit;text-decoration:none}.iread .psg{white-space:pre-line}.iread{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:6px}
 .tcards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}.tcard{border:1px solid var(--line);border-radius:12px;padding:18px}.tcard>p.muted{margin-top:4px}@media(max-width:720px){.tcards{grid-template-columns:1fr}}
 .tcode{background:var(--soft);border-radius:12px;padding:18px 20px;margin-bottom:22px}.tcode strong{font-size:22px;letter-spacing:.04em;overflow-wrap:anywhere}.tcode ol{margin:14px 0;padding-left:20px;line-height:1.8}
 .tdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-right:7px}.tdot.on{background:var(--add)}.tadd{margin-top:14px}.tadd>summary{display:inline-flex;list-style:none;cursor:pointer}.tadd>summary::-webkit-details-marker{display:none}.tbtn{margin-top:12px;font-size:13px}
@@ -276,7 +278,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
         <input type="file" id="file" multiple hidden aria-label="Attach files">
         <div class="tools">
           <button type="button" class="ib" id="attach" aria-label="Attach PDF, text or code files" title="Attach PDF, text or code files"></button>
-          <div class="seg" role="group" aria-label="Mode"><button type="button" data-mode="chat">Chat</button><button type="button" data-mode="code">Code</button><button type="button" data-mode="docs" aria-label="Documents"><span class="lg">Documents</span><span class="sm">Docs</span></button></div>
+          <div class="seg" role="group" aria-label="Mode"><button type="button" data-mode="chat">Chat</button><button type="button" data-mode="code">Code</button><button type="button" data-mode="docs" aria-label="Documents"><span class="lg">Documents</span><span class="sm">Docs</span></button><button type="button" data-mode="intra" aria-label="Intra Source"><span class="lg">Intra Source</span><span class="sm">Intra</span></button></div>
           <button type="button" class="pick" id="modelBtn" aria-haspopup="menu" aria-expanded="false"></button>
           <span class="grow"></span>
           <button type="button" class="ib" id="mic" aria-label="Dictate" title="Dictate (uses your browser's speech service)"></button>
@@ -326,7 +328,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
 'use strict';
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}}};
-const ICON={net:'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 8l-5 8M13 8l5 8M7 18h10',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',book:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',flask:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',cpu:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',info:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 7.6v.4',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0',lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',side:'M4 5h16v14H4zM10 5v14',review:'M4 5h16v14H4zM14 5v14M7 9h4M7 13h3',x:'M6 6l12 12M18 6L6 18',up:'M12 19V5M6 11l6-6 6 6',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',dots:'M5 12h.01M12 12h.01M19 12h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',check:'M5 12l5 5 9-10',code:'M8 7l-5 5 5 5M16 7l5 5-5 5',page:'M4 5h16v14H4zM4 9h16',help:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01',pin:'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'};
+const ICON={shield:'M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6zM9 12l2.2 2.2L15.2 10',net:'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 8l-5 8M13 8l5 8M7 18h10',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',book:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',flask:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',cpu:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',info:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 7.6v.4',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0',lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',side:'M4 5h16v14H4zM10 5v14',review:'M4 5h16v14H4zM14 5v14M7 9h4M7 13h3',x:'M6 6l12 12M18 6L6 18',up:'M12 19V5M6 11l6-6 6 6',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',dots:'M5 12h.01M12 12h.01M19 12h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',check:'M5 12l5 5 9-10',code:'M8 7l-5 5 5 5M16 7l5 5-5 5',page:'M4 5h16v14H4zM4 9h16',help:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01',pin:'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'};
 function icon(n){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',ICON[n]);s.append(p);return s}
 function el(tag,props,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v===true?'':v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
 let toastT;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3200)}
@@ -406,7 +408,7 @@ const SITE_FENCE=/\n*```evolve-site\n([\s\S]*?)\n```\s*$/;
 function readSite(t){const m=(t||'').match(SITE_FENCE);if(!m)return null;try{const x=JSON.parse(m[1]);return x&&x.id?x:null}catch{return null}}
 const plainText=t=>(t||'').replace(SITE_FENCE,'').replace(SRC_FENCE,'').replace(TPL_FENCE,'');
 function readTpl(text){const m=(text||'').match(TPL_FENCE);if(!m)return null;try{const x=JSON.parse(m[1]);return x&&x.id&&x.content?x:null}catch{return null}}
-async function useTemplate(id){const t=await loadTpl(id);newTask();if(S.mode==='docs')setMode('chat');S.tpl={id,content:t.content};setTitle(t.name);draw();review([tplFile(id,t.content)]);hint()}
+async function useTemplate(id){const t=await loadTpl(id);newTask();if(S.mode==='docs'||S.mode==='intra')setMode('chat');S.tpl={id,content:t.content};setTitle(t.name);draw();review([tplFile(id,t.content)]);hint()}
 function inline(s){const out=[];s.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).forEach(x=>{if(!x)return;if(x.length>2&&x[0]==='`')out.push(el('code',{},x.slice(1,-1)));else if(x.startsWith('**')&&x.length>4)out.push(el('strong',{},x.slice(2,-2)));else out.push(x)});return out}
 function prose(text){
   const out=[];let list=null,para=[];
@@ -422,7 +424,7 @@ function prose(text){
 const codeBox=(label,code)=>el('div',{class:'code'},el('header',{},label,el('button',{class:'ib','aria-label':'Copy code',onclick:()=>copy(code)},icon('copy'))),el('pre',{},code));
 
 /* ---------- sidebar ---------- */
-const NAV=[['new','plus','New task'],['search','search','Search'],['docs','folder','Documents'],['me','user','About you'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Websites'],['net','net','Team'],['node','cpu','This computer']];
+const NAV=[['new','plus','New task'],['search','search','Search'],['docs','folder','Documents'],['intra','shield','Intra Source'],['me','user','About you'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Websites'],['net','net','Team'],['node','cpu','This computer']];
 function drawNav(){$('nav').replaceChildren(...NAV.map(([k,i,t])=>el('button',{class:'row','aria-current':S.view===k||(k==='new'&&S.view==='task'&&!S.id)?'true':null,onclick:()=>{if(k==='search')return openSearch();k==='new'?newTask():go(k);narrowClose()}},icon(i),el('span',{class:'grow'},t),k==='node'&&S.models.some(m=>m.version==='update'&&!m.has_previous)?el('span',{class:'dot wait',role:'img','aria-label':'Model update available',style:'margin:0 4px'}):null,k==='search'?el('span',{class:'kbd'},/Mac/.test(navigator.platform)?'⌘K':'Ctrl K'):null)))}
 const parseTs=s=>new Date((s||'').replace(' ','T'));
 function age(s){const m=(Date.now()-parseTs(s))/6e4;if(!(m>=1))return 'now';if(m<60)return Math.floor(m)+'m';if(m<1440)return Math.floor(m/60)+'h';if(m<43200)return Math.floor(m/1440)+'d';return Math.floor(m/43200)+'mo'}
@@ -486,7 +488,7 @@ function siteForm(){
 }
 function newTask(){saveDraft();S.tpl=null;S.site=null;hint();S.view='task';S.id='';S.msgs=[];store.set('evolve_active_chat_id','');setTitle('New task');setFiles([]);showRev(false);draw();restoreDraft();$('input').focus()}
 async function openTask(id){
-  saveDraft();S.tpl=null;S.site=null;S.view='task';S.id=id;const past=S.chats.find(c=>c.id===id)?.mode==='docs';if(past||S.mode==='docs')setMode(past?'docs':'chat');hint();store.set('evolve_active_chat_id',id);S.msgs=[];setTitle(S.chats.find(c=>c.id===id)?.title||'Task');setFiles([]);showRev(false);draw();restoreDraft();
+  saveDraft();S.tpl=null;S.site=null;S.view='task';S.id=id;const pm=S.chats.find(c=>c.id===id)?.mode,past=pm==='docs'||pm==='intra';if(past||S.mode==='docs'||S.mode==='intra')setMode(past?pm:'chat');hint();store.set('evolve_active_chat_id',id);S.msgs=[];setTitle(S.chats.find(c=>c.id===id)?.title||'Task');setFiles([]);showRev(false);draw();restoreDraft();
   const live=S.busy.get(id);if(live){S.msgs=live.msgs;draw(true);return}
   try{const c=await api('/api/chats/get?id='+encodeURIComponent(id));if(S.id!==id)return;
     if(!c.id){newTask();return}
@@ -495,7 +497,7 @@ async function openTask(id){
     S.msgs=(c.messages||[]).map(m=>({role:m.role,text:m.text}));draw(true)}
   catch(e){if(S.id===id)$('view').replaceChildren(el('div',{class:'page'},e.message))}
 }
-function hint(){$('input').placeholder=S.site?(S.site.made?'Describe what to change, or attach a picture':'Your name or business, what you do, where, and how to reach you'):S.tpl?'Describe what to change, such as the name, menu or colours':S.mode==='docs'?'Ask a question about your documents':'Describe a task or ask a question'}
+function hint(){$('input').placeholder=S.site?(S.site.made?'Describe what to change, or attach a picture':'Your name or business, what you do, where, and how to reach you'):S.tpl?'Describe what to change, such as the name, menu or colours':S.mode==='intra'?'Ask a question. Only approved sources are used':S.mode==='docs'?'Ask a question about your documents':'Describe a task or ask a question'}
 function saveDraft(){S.drafts[S.id]=$('input').value}
 function restoreDraft(){$('input').value=S.drafts[S.id]||'';grow();syncSend()}
 const SUG=[['code','code','Write slugify(text) in Python with tests for accents, symbols and empty text'],['page','site','Build a website for my business'],['help','chat','Explain what a race condition is, with a small example']];
@@ -536,7 +538,8 @@ function drawMsg(m){
   if(files.length)box.append(changesCard(m,files));
   if(m.keep?.length)box.append(keepCard(m));
   if(site)box.append(siteCard(m,site));
-  if(sources?.length)box.append(el('div',{class:'srcs'},el('b',{},'From your documents'),...sources.map(s=>el('details',{class:'item'},el('summary',{},el('span',{class:'n'},String(s.n)),el('span',{class:'grow'},s.file),el('span',{class:'muted'},s.place||'')),
+  if(sources?.[0]?.intra)box.append(proofs(sources));
+  else if(sources?.length)box.append(el('div',{class:'srcs'},el('b',{},'From your documents'),...sources.map(s=>el('details',{class:'item'},el('summary',{},el('span',{class:'n'},String(s.n)),el('span',{class:'grow'},s.file),el('span',{class:'muted'},s.place||'')),
     el('div',{class:'in'},el('p',{class:'psg'},s.text),el('button',{class:'btn',onclick:()=>api('/api/docs/open',{id:s.id}).catch(e=>toast(e.message))},'Show the file'))))));
   if(m.meta?.team?.length)box.append(el('div',{class:'srcs'},el('b',{},'Approved by your team'),...m.meta.team.map(t=>el('details',{class:'item',open:''},el('summary',{},el('span',{class:'grow'},t.question),el('span',{class:'muted'},t.by||'')),el('div',{class:'in'},el('p',{class:'psg'},t.answer))))));
   if(S.team?.team&&!files.length&&!site&&!sources?.length&&(m.meta?.gap||m.meta?.model!=='Evolve')&&!m.meta?.team?.length&&m===S.msgs.at(-1)||m.shared)box.append(teamCard(m));
@@ -652,7 +655,7 @@ function unfinished(msgs){
   return open;
 }
 async function fromMemory(msgs,mode,tpl,site){
-  if(tpl)return null;
+  if(tpl||mode==='intra')return null;
   if(mode==='docs'){const t=msgs.filter(m=>m.role==='user').at(-1).text;return KEEP.test(t)||WHO.test(t)?{reply:await meCommand(t)}:null}
   const users=msgs.filter(m=>m.role==='user'),text=users.at(-1).text,before=msgs.slice(0,msgs.indexOf(users.at(-1))),said=[...before].reverse().find(m=>m.role==='assistant'&&m.text)?.text||'';
   const n=store.get('evolve_user_name'),hello='Hi'+(n?' '+n[0].toUpperCase()+n.slice(1):'')+'. ';
@@ -680,7 +683,7 @@ async function answer(id,msgs,wait,mode,t0,tpl,site){
     const note=`Today is ${new Date().toLocaleString('en-US',{dateStyle:'full',timeStyle:'short'})}.`+(name?` The user's name is ${name}.`:'')+aboutNote(cloud||isCloudTag(S.model));
     const body={mode,messages:[{role:'system',content:note},...msgs.filter(m=>m.text).map(m=>({role:m.role,content:plainText(m.text)}))]};
     if(cloud){body.provider=store.get('evolve_byok_provider');body.api_key=store.get('evolve_byok_key')}else{if(!S.model)throw new Error('No model is available. Start Ollama, or add your own API key in Settings.');body.model=S.model}
-    if(mode!=='docs'&&!site&&!tpl)withWishes(body.messages,cloud||isCloudTag(S.model));
+    if(mode!=='docs'&&mode!=='intra'&&!site&&!tpl)withWishes(body.messages,cloud||isCloudTag(S.model));
     let d;const known=await fromMemory(msgs.filter(m=>m!==wait),mode,tpl,site);
     if(known?.reply){d={reply:known.reply,model:'Evolve'};if(known.open&&S.id===id){S.site={id:known.open,made:true};hint()}}
     else if(tpl){
@@ -691,14 +694,17 @@ async function answer(id,msgs,wait,mode,t0,tpl,site){
       const e=await api('/api/sites/ask',{id:site.id,style:site.style,known:site.known,request:known?.request||[...msgs].reverse().find(m=>m.role==='user').text,messages:body.messages,model:body.model,provider:body.provider,api_key:body.api_key});
       site.id=e.id;site.made=true;if(S.id===id)hint();
       d={reply:e.reply+(e.changed?siteFence(e):''),model:cloud?PROV[body.provider]+' (your key)':S.model+' (Local Ollama)'};
+    }else if(mode==='intra'){
+      const e=await api('/api/intra/ask',body);
+      d={reply:e.sources.length?e.reply+'\n\n```evolve-sources\n'+JSON.stringify(e.sources)+'\n```':e.reply,model:S.model+' (Local Ollama), approved sources only'};
     }else if(mode==='docs'){
       const e=await api('/api/docs/ask',body);
       d={reply:e.sources.length?e.reply+'\n\n```evolve-sources\n'+JSON.stringify(e.sources)+'\n```':e.reply,model:cloud?PROV[body.provider]+' (your key)':S.model+' (Local Ollama)'};
     }else d=await api('/api/chat',body);
-    if(!known&&!tpl&&!site&&mode!=='docs'){const said=[...msgs].reverse().find(m=>m.role==='user').text;setTimeout(()=>offerMemory(id,said,done),50)}
+    if(!known&&!tpl&&!site&&mode!=='docs'&&mode!=='intra'){const said=[...msgs].reverse().find(m=>m.role==='user').text;setTimeout(()=>offerMemory(id,said,done),50)}
     done={role:'assistant',text:d.reply,meta:{sec:Math.max(1,Math.round((Date.now()-t0)/1000)),model:d.model,lessons:d.lessons,urls:d.fetched_urls,team:d.team,gap:d.gap}};
     api('/api/chats/append',{id,role:'assistant',text:d.reply}).then(loadThreads).catch(()=>toast("The reply couldn't be saved"));
-  }catch(e){done={role:'assistant',error:/404/.test(e.message)&&(site||mode==='docs')?RESTART:e.message,mode,tpl,site}}
+  }catch(e){done={role:'assistant',error:/404/.test(e.message)&&(site||mode==='docs'||mode==='intra')?RESTART:e.message,mode,tpl,site}}
   clearInterval(tick);msgs[msgs.indexOf(wait)]=done;S.busy.delete(id);
   if(S.id===id&&S.view==='task'){
     S.msgs=msgs;const s=$('scroll'),near=s.scrollHeight-s.scrollTop-s.clientHeight<160;draw(near);
@@ -761,8 +767,74 @@ $('grip').onkeydown=e=>{const d={ArrowLeft:40,ArrowRight:-40}[e.key];if(d){e.pre
 
 /* ---------- pages ---------- */
 let pageTimer;
-const PAGES={me:['About you',pMe],docs:['Documents',pDocs],memory:['Lessons',pMemory],run:['Evolve loop',pRun],templates:['Websites',pTemplates],node:['This computer',pNode],net:['Team',pTeam]};
+const PAGES={me:['About you',pMe],docs:['Documents',pDocs],intra:['Intra Source',pIntra],memory:['Lessons',pMemory],run:['Evolve loop',pRun],templates:['Websites',pTemplates],node:['This computer',pNode],net:['Team',pTeam]};
 function go(k){saveDraft();S.view=k;showRev(false);setTitle(PAGES[k][0]);draw();const p=el('div',{class:'page'});$('view').style.height='';$('view').replaceChildren(p);$('scroll').scrollTop=0;PAGES[k][1](p)}
+const day=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+/* the proof under an Intra Source answer: the source's own words, always visible */
+function proofs(list){
+  return el('div',{class:'srcs'},el('b',{},'Exact words from your approved sources'),...list.map(s=>{
+    const i=s.text.indexOf(s.quote);
+    return el('div',{class:'proof'},el('blockquote',{},s.quote),el('div',{class:'muted'},`[${s.n}] ${s.file}${s.place?', '+s.place:''}. Approved by ${s.by||'you'} on ${day(s.at)}${s.until?', valid until '+day(s.until):''}.`),
+      el('div',{class:'flex',style:'margin-top:6px'},el('details',{class:'grow'},el('summary',{class:'muted',style:'cursor:pointer'},'See it in context'),el('p',{class:'psg',style:'margin-top:8px'},i<0?s.text:[s.text.slice(0,i),el('mark',{},s.quote),s.text.slice(i+s.quote.length)])),
+        s.url&&/^https?:/.test(s.url)?el('a',{class:'btn',href:s.url,target:'_blank',rel:'noopener noreferrer'},'Open the page today'):s.stored?el('button',{class:'btn',onclick:()=>api('/api/intra/open',{id:s.id}).catch(e=>toast(e.message))},'Open the original'):null))}));
+}
+async function intraReady(){
+  if(S.model.startsWith('cloud:')||isCloudTag(S.model)){toast('Intra Source keeps everything on this computer. Choose an installed model.');return false}
+  try{const d=await api('/api/intra');if(!d.sources.some(s=>s.state==='live')){toast(d.sources.length?'Approve a source first':'Add a source first');go('intra');return false}}
+  catch(e){toast(/404/.test(e.message)?RESTART:e.message);return false}
+  return true;
+}
+async function pIntra(p){
+  p.append(el('h2',{},'Intra Source'),el('p',{},'Your trusted library. Add your rules, contracts, rates or web pages, and approve them. Answers then come only from here, with the exact words shown. If your sources do not say it, Evolve tells you.'));
+  const msg=el('p',{role:'status',class:'muted',style:'min-height:20px;margin-top:8px'}),box=el('div'),btn=(t,f,c='',x={})=>el('button',{type:'button',class:'btn '+c,style:'width:auto',onclick:f,...x},t);let last='',busy=false,D=null;
+  const say=(t,bad)=>{msg.className=bad?'bad':'muted';msg.textContent=t};
+  const act=async(a,b,wait,done)=>{if(busy)return;busy=true;say(wait||'');try{const d=await api('/api/intra/'+a,b||{});say(done||'');draw(d);return true}catch(e){say(/404/.test(e.message)?RESTART:e.message,true)}finally{busy=false}};
+  const files=el('input',{type:'file',multiple:'',hidden:'','aria-label':'Choose files'}),dir=el('input',{type:'file',webkitdirectory:'',hidden:'','aria-label':'Choose a folder'});
+  const upload=async i=>{
+    const list=[...i.files].filter(f=>!/(^|\/)[.~]/.test(f.webkitRelativePath||f.name)&&/\.(pdf|docx|xlsx|pptx|csv|tsv|html?|txt|md|markdown|rst|log)$/i.test(f.name)),bad=[];const skipped=i.files.length-list.length;i.value='';if(busy)return;if(!list.length)return say('Nothing there can be read. Use PDF, Word, Excel, PowerPoint, CSV or text.',true);busy=true;let n=0;
+    for(const f of list){say(`Reading ${n+bad.length+1} of ${list.length}: ${f.name}`);try{if(f.size>18*1024*1024)throw new Error(f.name+' is too big. The limit is 18 MB.');const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error(f.name+" couldn't be read."));r.readAsDataURL(f)});draw(await api('/api/intra/file',{name:f.name,data}));n++}catch(e){bad.push(/404/.test(e.message)?RESTART:e.message)}}
+    busy=false;say([n?`${n} file${n===1?'':'s'} added. Check and approve ${n===1?'it':'them'} below.`:'',...bad,skipped?`${skipped} other file${skipped===1?' was':'s were'} skipped.`:''].filter(Boolean).join(' '),bad.length>0);
+  };
+  files.onchange=()=>upload(files);dir.onchange=()=>upload(dir);
+  const inp=(label,o,tag='input')=>{const i=el(tag,{class:'inp',style:'width:100%;margin-top:5px'+(tag==='textarea'?';resize:vertical;padding:9px 11px;height:auto;font-family:inherit':''),...o});return[el('label',{style:'display:block;margin-top:14px;font-size:13px'},label,i),i]};
+  const[uL,u]=inp('Web address',{placeholder:'https://example.com/rates'}),[tL,t]=inp('Title',{maxlength:'200',placeholder:'Fee table 2027'}),[xL,x]=inp('Text or data. You can paste rows from Excel.',{rows:'6'},'textarea'),[qL,q]=inp('Question',{maxlength:'500',placeholder:'What is the fee for an international transfer?'}),[eL,ex]=inp('Correct answer. Leave empty if Evolve should say it does not know.',{maxlength:'500',placeholder:'HK$120'}),more=el('input',{type:'checkbox'});
+  const form=(title,go,button,...kids)=>{const d=el('details',{class:'tadd'},el('summary',{class:'btn'},title),el('form',{class:'tcard',style:'margin-top:10px',onsubmit:async e=>{e.preventDefault();if(await go())d.open=false}},...kids,el('button',{class:'btn pri',style:'margin-top:14px'},button)));return d};
+  const adders=el('div',{class:'iadd'},btn('Add files',()=>files.click(),'pri'),btn('Add a folder',()=>dir.click()),
+    form('Add a web page',async()=>{if(await act('web',{url:u.value,more:more.checked},more.checked?'Reading the pages. This can take a minute.':'Reading the page','Added. Check and approve it below.')){u.value='';return true}},'Read this page',uL,el('label',{class:'flex',style:'margin-top:12px;flex-wrap:nowrap;align-items:flex-start'},more,el('span',{},'Also read the pages it links to on the same website, up to 25')),el('p',{class:'muted',style:'margin-top:10px'},'Evolve saves a dated copy and tells you if the page changes. Only add pages you are allowed to copy.')),
+    form('Paste text or data',async()=>{if(await act('text',{title:t.value,text:x.value},'Saving','Added. Check and approve it below.')){t.value=x.value='';return true}},'Add this text',tL,xL),files,dir);
+  const until=()=>{const s=el('select',{class:'inp','aria-label':'Valid for'});[['3','Valid for 3 months'],['6','Valid for 6 months'],['12','Valid for 1 year'],['','No end date']].forEach(([v,n])=>s.append(el('option',{value:v},n)));s.value='12';return s};
+  const end=s=>{if(!s.value)return'';const d=new Date();d.setMonth(d.getMonth()+ +s.value);return d.toLocaleDateString('en-CA')};
+  const KIND={file:'File',web:'Web page',text:'Text'};
+  const look=async(s,body)=>{if(body.childNodes.length)return;try{const v=await api('/api/intra/view?id='+s.id);body.replaceChildren(...[v.changes.length?el('div',{},el('b',{},'What changed'),...v.changes.map(c=>el('p',{class:'psg '+(c.add?'ok':'bad')},(c.add?'New: ':'Removed: ')+c.text))):null,el('b',{},'What Evolve read'),el('div',{class:'iread'},...v.parts.map(x=>el('p',{class:'psg'},x.place?el('span',{class:'muted'},x.place+'\n'):null,x.text)),v.more?el('p',{class:'muted'},`And ${v.more} more passages.`):null)].filter(Boolean))}catch(e){body.textContent=e.message}};
+  const row=s=>{
+    const pick=until(),body=el('div'),d=el('details',{class:'item','data-id':'s'+s.id},el('summary',{},el('span',{class:'grow',style:'overflow-wrap:anywhere'},s.title,el('div',{class:'muted',style:'font-size:12.5px'},[KIND[s.kind],s.state==='live'?`approved by ${s.approved_by||'you'} on ${day(s.approved_at)}`:s.state==='expired'?'ended '+day(s.expires)+', not used':s.replaces?'new version, the approved one stays in use until you approve this':'not used yet',s.state==='live'&&s.expires?'valid until '+day(s.expires):''].filter(Boolean).join(', '))),s.note?el('span',{class:'bad',style:'font-size:12.5px;max-width:190px'},s.note):null),
+      el('div',{class:'in'},el('div',{class:'flex',style:'margin-bottom:12px'},pick,btn(s.state==='waiting'?'Approve':'Approve again',()=>act('approve',{ids:[s.id],expires:end(pick)},'','Approved. Answers can use it now.'),'pri',{'aria-label':'Approve '+s.title}),
+        s.kind==='file'&&D.here?btn('Open the original',()=>api('/api/intra/open',{source:s.id}).catch(e=>say(e.message,true))):s.kind==='web'?el('a',{class:'btn',href:s.origin.replace(/ \+$/,''),target:'_blank',rel:'noopener noreferrer'},'Open the page'):null,
+        btn('Remove',async()=>{if(await ask('Remove '+s.title+'?','Evolve deletes its copy and stops using it. Your own file is not touched.','Remove'))act('remove',{id:s.id},'','Removed.')},'danger',{'aria-label':'Remove '+s.title})),body));
+    d.ontoggle=()=>{if(d.open)look(s,body)};return d};
+  const testForm=form('Add a test question',async()=>{if(await act('test-add',{question:q.value,expect:ex.value},'','Added.')){q.value=ex.value='';return true}},'Add question',qL,eL);
+  const draw=d=>{
+    const key=JSON.stringify(d);D=d;if(key===last)return;last=key;const open=[...box.querySelectorAll('details[open][data-id]')].map(x=>x.dataset.id),by=k=>d.sources.filter(s=>s.state===k),W=by('waiting'),L=by('live'),X=by('expired'),all=until(),out=[];
+    if(L.length)out.push(el('div',{class:'flex',style:'margin:18px 0 6px'},btn('Ask a question',()=>{newTask();setMode('intra');$('input').focus()},'pri')));
+    if(W.length)out.push(el('h3',{},'Waiting for your approval'),el('p',{class:'muted'},'Open each one and check that it was read correctly. Nothing here is used until you approve it.'),...W.map(row),W.length>1?el('div',{class:'flex',style:'margin-top:12px'},all,btn(`Approve all ${W.length}`,async()=>{if(await ask(`Approve all ${W.length} sources?`,'Evolve will treat everything in them as correct.','Approve all'))act('approve',{ids:W.map(s=>s.id),expires:end(all)},'','Approved. Answers can use them now.')})):'');
+    out.push(el('h3',{},'Approved sources'),...(L.length?L.map(row):[el('p',{class:'muted'},d.sources.length?'None yet.':'Nothing yet. Add a file, a web page or some text to start.')]));
+    if(L.some(s=>s.kind==='web'))out.push(el('div',{style:'margin-top:12px'},btn('Check web pages for changes',()=>act('check',{},'','Checking. Changed pages will appear above for your approval.'))));
+    if(X.length)out.push(el('h3',{},'Out of date, not used'),...X.map(row));
+    if(L.length||d.tests.length){
+      out.push(el('h3',{},'Test your sources'),el('p',{class:'muted'},'Add questions you know the answer to. Evolve answers them and shows a score, so you can see how far to trust it.'));
+      if(d.score)out.push(el('p',{style:'margin-top:10px'},el('b',{},`${d.score.good} of ${d.score.of} correct`),el('span',{class:'muted'},`, ${day(d.score.at)}, with ${d.score.model}`)));
+      out.push(...d.tests.map(t=>el('details',{class:'item','data-id':'t'+t.id},el('summary',{},el('span',{class:'grow'},t.question),t.ok==null?el('span',{class:'muted'},'Not run'):el('span',{class:t.ok?'ok':'bad'},t.ok?'Correct':'Wrong')),el('div',{class:'in'},el('p',{},t.expect?'Correct answer: '+t.expect:'Evolve should say it does not know.'),t.said?el('p',{},'Evolve said: '+t.said):null,btn('Remove',()=>act('test-remove',{id:t.id}),'danger')))));
+      out.push(el('div',{class:'iadd',style:'margin-top:12px'},d.tests.length?btn(d.job.tests||'Run the test',async()=>{if(S.model.startsWith('cloud:')||isCloudTag(S.model))return say('Choose an installed model first.',true);act('test-run',{model:S.model})},'pri',d.job.tests?{disabled:''}:{}):null,testForm));
+    }
+    if(d.sources.length)out.push(el('h3',{},'Search by meaning'),el('p',{class:'muted'},d.meaning?'On. Evolve also finds passages that say the same thing in other words or languages.':'Optional. Helps Evolve find the right passage when the words or the language differ. It downloads a small search model, about 1.2 GB, that runs on this computer.'),d.job.error?el('p',{class:'bad'},d.job.error):null,
+      el('div',{style:'margin-top:10px'},d.job.meaning?el('p',{class:'shim'},d.job.meaning):d.meaning?btn('Turn off and free the space',()=>act('meaning',{on:false},'','Turned off.')):btn('Turn it on',()=>act('meaning',{on:true}))));
+    out.push(el('p',{class:'muted',style:'margin-top:26px'},'Everything stays on this computer, and cloud models are never used here. The quotes are exact, but a source can still be wrong or incomplete. For an important decision, read the quote and the original.'));
+    box.replaceChildren(...out.filter(Boolean));box.querySelectorAll('details[data-id]').forEach(x=>{if(open.includes(x.dataset.id))x.open=true});
+  };
+  p.append(adders,msg,box);
+  const load=async()=>{if(busy||document.querySelector('dialog[open]')||testForm.open||box.contains(document.activeElement)&&document.activeElement.localName==='select')return;try{const d=await api('/api/intra');draw(d)}catch(e){say(/404/.test(e.message)?RESTART:e.message,true)}};
+  await load();clearInterval(pageTimer);pageTimer=setInterval(()=>p.isConnected?load():clearInterval(pageTimer),2000);
+}
 let docsCloudOk='';
 async function docsReady(){
   try{const d=await api('/api/docs');if(!d.folders.length){toast('Add a folder first');go('docs');return false}}
@@ -1137,7 +1209,7 @@ const loadModels=pollModels;
 $('modelBtn').onclick=async e=>{const b=e.currentTarget;if(menuBtn===b)return closeMenu();await loadModels();
   menu(b,[{head:'On this computer'},...(S.models.length?S.models.map(m=>({t:m.name,s:m.size_gb+' GB',on:S.model===m.name,f:()=>setModel(m.name)})):[{t:'Install a model',f:openSetup}]),{t:'Get more models',f:openSetup},{head:'Cloud'},...(hasKey()?[{t:PROV[store.get('evolve_byok_provider')],s:'your key',on:S.model.startsWith('cloud:'),f:()=>setModel('cloud:'+store.get('evolve_byok_provider'))}]:[]),{t:hasKey()?'Change API key':'Add an API key',f:openSettings}])};
 function setMode(m){S.mode=m;hint();store.set('evolve_code_mode',m==='code'?'1':'0');document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)))}
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(S.site||(b.dataset.mode==='docs'&&S.tpl))newTask();setMode(b.dataset.mode)});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(S.site||((b.dataset.mode==='docs'||b.dataset.mode==='intra')&&S.tpl))newTask();setMode(b.dataset.mode)});
 function grow(){const t=$('input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,220)+'px'}
 async function readPdf(f){
   if(!window.pdfjsLib){const base='/vendor/';
@@ -1162,7 +1234,7 @@ $('file').onchange=async e=>{for(const f of [...e.target.files]){
 function syncSend(){$('send').disabled=!$('input').value.trim()||S.busy.has(S.id)}
 $('input').addEventListener('input',()=>{grow();syncSend()});
 $('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('comp').requestSubmit()}});
-$('comp').onsubmit=async e=>{e.preventDefault();const t=$('input').value.trim();if(!t||S.busy.has(S.id))return;if(S.node&&!S.node.active){openSetup();return}if(!S.id&&!S.tpl&&!S.site&&S.mode==='chat'&&!atts.length&&WEB.test(t))S.site={};if(S.mode==='docs'&&!S.tpl&&!S.site&&!await docsReady())return;$('input').value='';S.drafts[S.id]='';grow();const a=atts;atts=[];drawAtts();send(t+a.map(f=>f.pic?`\n\nPicture added: ${f.name}`:`\n\nAttached file ${f.name}:\n\`\`\`\n${f.text.trimEnd()}\n\`\`\``).join(''),t)};
+$('comp').onsubmit=async e=>{e.preventDefault();const t=$('input').value.trim();if(!t||S.busy.has(S.id))return;if(S.node&&!S.node.active){openSetup();return}if(!S.id&&!S.tpl&&!S.site&&S.mode==='chat'&&!atts.length&&WEB.test(t))S.site={};if(S.mode==='docs'&&!S.tpl&&!S.site&&!await docsReady())return;if(S.mode==='intra'&&!S.tpl&&!S.site&&!await intraReady())return;$('input').value='';S.drafts[S.id]='';grow();const a=atts;atts=[];drawAtts();send(t+a.map(f=>f.pic?`\n\nPicture added: ${f.name}`:`\n\nAttached file ${f.name}:\n\`\`\`\n${f.text.trimEnd()}\n\`\`\``).join(''),t)};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 if(!SR||!isSecureContext)$('mic').hidden=true; // browsers block the microphone on a plain Wi-Fi address
 $('mic').onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang=navigator.language||'en-US';rec.interimResults=false;

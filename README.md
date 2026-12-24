@@ -47,6 +47,18 @@ PowerPoint, CSV, HTML and text files into `docs.db` on this computer, finds matc
 With a cloud model, the question and the matching passages go to that provider, and the app asks first. Folders can only be
 added from the computer that runs Evolve. `vendor/` holds unmodified copies of PDF.js (Apache 2.0) and pypdf (BSD 3-Clause).
 
+## Intra Source
+
+Open **Intra Source** to build a library of trusted files, pasted data and web pages. Each source is used only after a person
+approves it, and only until its end date. In Intra Source mode, answers come from approved sources only:
+
+- The model must point to the exact words it relies on. Fixed code finds those words in the approved copy and shows them.
+- A sentence with a number or name that isn't in the source, or that a second check rejects, is dropped. Only the quote is shown.
+- If nothing fits, Evolve says so. Cloud models are never used here.
+
+A quote is always real, but the source itself can be wrong and a small model can miss a passage. Use **Test your sources** to
+measure it on your own questions. Scanned PDFs can't be read yet.
+
 ## Websites
 In **Websites**, describe a business and Evolve builds a page to change by chat. The model writes content and picks from set
 styles; `site_design.py` draws the page, so an edit can't break the layout. Every version is kept in `sites/<id>/`. The ZIP
