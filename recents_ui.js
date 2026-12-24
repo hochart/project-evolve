@@ -3,6 +3,10 @@
   let allChats = [];
   let openMenu = null;
 
+  function setChatActive(on){
+    document.body.classList.toggle('ev-has-active-chat', !!on);
+  }
+
   function closeMenu(){
     if (openMenu) {
       openMenu.remove();

@@ -13,3 +13,4 @@ chats.db
 *.bak
 project-evolve/
 node_profile.json
+workspace/

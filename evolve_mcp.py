@@ -1,8 +1,11 @@
 from pathlib import Path
 import json
 import sqlite3
+import uuid
 from datetime import datetime, timezone
 from mcp.server import MCPServer
+
+from failure_memory import read_lessons_file, write_lessons_file
 
 mcp = MCPServer("Evolve AI")
 
@@ -67,16 +70,10 @@ def record_verified_lesson(
     verification_proof: str,
 ) -> dict:
     """Record a new verified failure-to-lesson entry into lessons_export.json."""
-    existing = []
-    if LESSONS_EXPORT.exists():
-        try:
-            raw = json.loads(LESSONS_EXPORT.read_text(encoding="utf-8"))
-            existing = raw if isinstance(raw, list) else raw.get("lessons", [])
-        except Exception:
-            existing = []
+    existing = read_lessons_file(LESSONS_EXPORT)
 
     entry = {
-        "id": f"lesson-{int(datetime.now(timezone.utc).timestamp())}",
+        "id": f"lesson-{int(datetime.now(timezone.utc).timestamp())}-{uuid.uuid4().hex[:6]}",
         "task": task,
         "failure": failure_summary,
         "lesson": verified_lesson,
@@ -84,9 +81,7 @@ def record_verified_lesson(
         "verified_at": datetime.now(timezone.utc).isoformat(),
     }
     existing.append(entry)
-    LESSONS_EXPORT.write_text(
-        json.dumps(existing, indent=2), encoding="utf-8"
-    )
+    write_lessons_file(LESSONS_EXPORT, existing)
     return {"status": "saved", "entry": entry}
 
 

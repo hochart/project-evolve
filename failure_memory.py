@@ -1,9 +1,34 @@
 import hashlib
 import json
+import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
+
+
+def read_lessons_file(path) -> List[Dict]:
+    """Read a lessons JSON file. An unreadable file is an error, never an empty list."""
+    path = Path(path)
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as e:
+        raise ValueError(f"{path} is not valid JSON, so it was left untouched: {e}") from e
+    if isinstance(data, dict):
+        data = data.get("lessons")
+    if not isinstance(data, list):
+        raise ValueError(f"{path} does not contain a list of lessons, so it was left untouched.")
+    return data
+
+
+def write_lessons_file(path, lessons: List[Dict]) -> None:
+    """Replace the file in one step, so a crash cannot leave it half written."""
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(lessons, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
 
 
 class FailureMemory:
@@ -120,6 +145,7 @@ class FailureMemory:
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute("SELECT * FROM lessons WHERE status = 'active' ORDER BY created_at ASC").fetchall()
+            known_ids = {r[0] for r in conn.execute("SELECT id FROM lessons")}
             data = []
             for r in rows:
                 item = dict(r)
@@ -127,7 +153,9 @@ class FailureMemory:
                 item["proof_bundle"] = json.loads(item["proof_bundle"]) if item["proof_bundle"] else None
                 data.append(item)
 
-        Path(output_path).write_text(json.dumps(data, indent=2), encoding="utf-8")
+        # Keep lessons that live only in the file, such as those saved through the MCP server.
+        kept = [x for x in read_lessons_file(output_path) if x.get("id") not in known_ids]
+        write_lessons_file(output_path, data + kept)
         return len(data)
 
     def record_outcome(self, lesson_ids: list[str], helped: bool, demote_after: int = 5):

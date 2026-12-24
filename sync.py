@@ -21,6 +21,9 @@ def verify_and_import(json_path: str, db_path: str = "peer_memory.db"):
     rejected = 0
 
     for item in lessons:
+        if "error_signature" not in item or "general_rule" not in item:
+            print(f"  [SKIP] {item.get('id')} — no runnable proof (saved through the MCP server)")
+            continue
         expected_id = FailureMemory._make_id(item["error_signature"], item["general_rule"])
         if item.get("id") != expected_id:
             print(f"  [REJECT] {item.get('id')} — SHA-256 ID mismatch (tampered rule)")

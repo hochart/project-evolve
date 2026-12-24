@@ -8,6 +8,7 @@ services:
       - ./data:/data
     environment:
       - OLLAMA_HOST=http://host.docker.internal:11434
+      - EVOLVE_API_KEY=${EVOLVE_API_KEY:?Set EVOLVE_API_KEY to a long random value first}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
