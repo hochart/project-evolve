@@ -177,6 +177,7 @@ nav{padding:4px 8px}
 label.fld{display:block;margin-bottom:14px}
 label.fld>span{display:block;font-weight:500;margin-bottom:5px}
 .inp{width:100%;border:1px solid var(--line);background:var(--raise);border-radius:8px;padding:8px 10px}
+#siteForm{padding:30px 0 28px;display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#siteForm>:not(.fld),#siteForm .wide{grid-column:1/-1}#siteForm textarea.inp{min-height:84px;font:inherit}@media(max-width:600px){#siteForm{grid-template-columns:1fr}}
 textarea.inp{font:12.5px/1.6 var(--mono);min-height:130px;resize:vertical}
 .out{background:var(--soft);border-radius:10px;margin-top:14px;white-space:pre-wrap}
 .meter{display:grid;grid-template-columns:70px 1fr 120px;gap:12px;align-items:center;padding:7px 0}
@@ -348,6 +349,7 @@ const newId=()=>'chat-'+Date.now().toString(36)+'-'+Math.random().toString(36).s
 /* ---------- parsing model replies ---------- */
 const EXT={python:'py',py:'py',html:'html',javascript:'js',js:'js',css:'css',typescript:'ts',ts:'ts',json:'json',jsx:'jsx',tsx:'tsx'};
 function parseReply(text){
+  const st=readSite(text);if(st)return{parts:[{t:'text',v:text.replace(SITE_FENCE,'')}],files:[],site:st};
   const sr=(text||'').match(SRC_FENCE);if(sr){let s=[];try{s=JSON.parse(sr[1])}catch{}return{parts:[{t:'text',v:text.replace(SRC_FENCE,'')}],files:[],sources:Array.isArray(s)?s:[]}}
   const tp=readTpl(text);if(tp){const f=tplFile(tp.id,tp.content);return{parts:[{t:'text',v:text.replace(TPL_FENCE,'')}],files:f?[f]:[]}}
   const parts=[],files=[],used=new Set();let at=0,m;
@@ -396,7 +398,9 @@ function tplFile(id,content){
 }
 const TPL_FENCE=/\n*```evolve-template\n([\s\S]*?)\n```\s*$/;
 const SRC_FENCE=/\n*```evolve-sources\n([\s\S]*?)\n```\s*$/;
-const plainText=t=>(t||'').replace(SRC_FENCE,'').replace(TPL_FENCE,'');
+const SITE_FENCE=/\n*```evolve-site\n([\s\S]*?)\n```\s*$/;
+function readSite(t){const m=(t||'').match(SITE_FENCE);if(!m)return null;try{const x=JSON.parse(m[1]);return x&&x.id?x:null}catch{return null}}
+const plainText=t=>(t||'').replace(SITE_FENCE,'').replace(SRC_FENCE,'').replace(TPL_FENCE,'');
 function readTpl(text){const m=(text||'').match(TPL_FENCE);if(!m)return null;try{const x=JSON.parse(m[1]);return x&&x.id&&x.content?x:null}catch{return null}}
 async function useTemplate(id){const t=await loadTpl(id);newTask();if(S.mode==='docs')setMode('chat');S.tpl={id,content:t.content};setTitle(t.name);draw();review([tplFile(id,t.content)]);hint()}
 function inline(s){const out=[];s.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).forEach(x=>{if(!x)return;if(x.length>2&&x[0]==='`')out.push(el('code',{},x.slice(1,-1)));else if(x.startsWith('**')&&x.length>4)out.push(el('strong',{},x.slice(2,-2)));else out.push(x)});return out}
@@ -414,7 +418,7 @@ function prose(text){
 const codeBox=(label,code)=>el('div',{class:'code'},el('header',{},label,el('button',{class:'ib','aria-label':'Copy code',onclick:()=>copy(code)},icon('copy'))),el('pre',{},code));
 
 /* ---------- sidebar ---------- */
-const NAV=[['new','plus','New task'],['search','search','Search'],['docs','folder','Documents'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Templates'],['net','net','Network'],['node','cpu','This computer']];
+const NAV=[['new','plus','New task'],['search','search','Search'],['docs','folder','Documents'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Websites'],['net','net','Network'],['node','cpu','This computer']];
 function drawNav(){$('nav').replaceChildren(...NAV.map(([k,i,t])=>el('button',{class:'row','aria-current':S.view===k||(k==='new'&&S.view==='task'&&!S.id)?'true':null,onclick:()=>{if(k==='search')return openSearch();k==='new'?newTask():go(k);narrowClose()}},icon(i),el('span',{class:'grow'},t),k==='node'&&S.models.some(m=>m.version==='update'&&!m.has_previous)?el('span',{class:'dot wait',role:'img','aria-label':'Model update available',style:'margin:0 4px'}):null,k==='search'?el('span',{class:'kbd'},/Mac/.test(navigator.platform)?'⌘K':'Ctrl K'):null)))}
 const parseTs=s=>new Date((s||'').replace(' ','T'));
 function age(s){const m=(Date.now()-parseTs(s))/6e4;if(!(m>=1))return 'now';if(m<60)return Math.floor(m)+'m';if(m<1440)return Math.floor(m/60)+'h';if(m<43200)return Math.floor(m/1440)+'d';return Math.floor(m/43200)+'mo'}
@@ -460,29 +464,47 @@ $('askI').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();
 
 /* ---------- task view ---------- */
 function setTitle(t){S.title=t;$('title').textContent=t;document.title=t&&t!=='New task'?t+' · Evolve AI':'Evolve AI'}
-function newTask(){saveDraft();S.tpl=null;hint();S.view='task';S.id='';S.msgs=[];store.set('evolve_active_chat_id','');setTitle('New task');setFiles([]);showRev(false);draw();restoreDraft();$('input').focus()}
+function newSite(pick){newTask();if(S.mode!=='chat')setMode('chat');S.site=pick?.style?{style:pick.style,look:pick.label}:{};setTitle('New website');hint();draw();$('scroll').scrollTop=0;document.querySelector('#siteForm input')?.focus()}
+const SITE_ASK=[['name','Business or project name','text','organization'],['where','Where are you?','text','off'],['what','What do you do?','text','off'],['offer','What do you offer? Add prices if you want them shown','area','off'],['email','Email for customers','email','email'],['phone','Phone','tel','tel']];
+function siteForm(){
+  const f={},note=el('p',{class:'bad',role:'alert'}),look=S.site.look;
+  const form=el('form',{id:'siteForm',onsubmit:e=>{e.preventDefault();
+      const v=k=>f[k].value.trim();if(!v('name')||!v('what')){note.textContent='Add a name and what you do.';return}
+      if(S.node&&!S.node.active){openSetup();return}
+      S.site.known={name:v('name'),where:v('where'),offer:v('offer'),email:v('email'),phone:v('phone')};
+      send([`Build a website for ${v('name')}.`,`What it does: ${v('what')}`,v('where')&&`Where: ${v('where')}`,v('offer')&&`What it offers: ${v('offer')}`,v('email')&&`Email: ${v('email')}`,v('phone')&&`Phone: ${v('phone')}`].filter(Boolean).join('\n'),'Website for '+v('name'))}},
+    el('h2',{},'Tell Evolve about your website'),
+    el('p',{class:'muted',style:'margin:8px 0 22px'},look?`Design: ${look}. You can change it later by chat.`:'Evolve picks a design that suits it. You can change everything later by chat.'),
+    ...SITE_ASK.map(([k,t,kind,ac])=>{f[k]=el(kind==='area'?'textarea':'input',{class:'inp',style:'width:100%',...(kind==='area'?{rows:'3'}:{type:kind}),autocomplete:ac});return el('label',{class:'fld'+(['what','offer'].includes(k)?' wide':'')},el('span',{},t),f[k])}),
+    el('div',{class:'flex wide'},el('button',{class:'btn pri'},'Build my website'),el('button',{type:'button',class:'btn',onclick:()=>go('templates')},'See the designs')),note,
+    el('p',{class:'muted',style:'margin-top:18px'},'Or describe it in your own words below. Only a name and what you do are needed.'));
+  return form;
+}
+function newTask(){saveDraft();S.tpl=null;S.site=null;hint();S.view='task';S.id='';S.msgs=[];store.set('evolve_active_chat_id','');setTitle('New task');setFiles([]);showRev(false);draw();restoreDraft();$('input').focus()}
 async function openTask(id){
-  saveDraft();S.tpl=null;S.view='task';S.id=id;const past=S.chats.find(c=>c.id===id)?.mode==='docs';if(past||S.mode==='docs')setMode(past?'docs':'chat');hint();store.set('evolve_active_chat_id',id);S.msgs=[];setTitle(S.chats.find(c=>c.id===id)?.title||'Task');setFiles([]);showRev(false);draw();restoreDraft();
+  saveDraft();S.tpl=null;S.site=null;S.view='task';S.id=id;const past=S.chats.find(c=>c.id===id)?.mode==='docs';if(past||S.mode==='docs')setMode(past?'docs':'chat');hint();store.set('evolve_active_chat_id',id);S.msgs=[];setTitle(S.chats.find(c=>c.id===id)?.title||'Task');setFiles([]);showRev(false);draw();restoreDraft();
   const live=S.busy.get(id);if(live){S.msgs=live.msgs;draw(true);return}
   try{const c=await api('/api/chats/get?id='+encodeURIComponent(id));if(S.id!==id)return;
     if(!c.id){newTask();return}
     setTitle(c.title);const last=(c.messages||[]).map(m=>readTpl(m.text)).filter(Boolean).pop();if(last){await loadTpl(last.id).catch(e=>toast(e.message));if(S.id!==id)return;S.tpl=last}
+    const web=(c.messages||[]).map(m=>readSite(m.text)).filter(Boolean).pop();if(web){S.site={id:web.id,made:true};hint()}
     S.msgs=(c.messages||[]).map(m=>({role:m.role,text:m.text}));draw(true)}
   catch(e){if(S.id===id)$('view').replaceChildren(el('div',{class:'page'},e.message))}
 }
-function hint(){$('input').placeholder=S.tpl?'Describe what to change, such as the name, menu or colours':S.mode==='docs'?'Ask a question about your documents':'Describe a task or ask a question'}
+function hint(){$('input').placeholder=S.site?(S.site.made?'Describe what to change, or attach a picture':'Your name or business, what you do, where, and how to reach you'):S.tpl?'Describe what to change, such as the name, menu or colours':S.mode==='docs'?'Ask a question about your documents':'Describe a task or ask a question'}
 function saveDraft(){S.drafts[S.id]=$('input').value}
 function restoreDraft(){$('input').value=S.drafts[S.id]||'';grow();syncSend()}
-const SUG=[['code','code','Write slugify(text) in Python with tests for accents, symbols and empty text'],['page','code','Build a landing page for a private clinic with a booking form'],['help','chat','Explain what a race condition is, with a small example']];
+const SUG=[['code','code','Write slugify(text) in Python with tests for accents, symbols and empty text'],['page','site','Build a website for my business'],['help','chat','Explain what a race condition is, with a small example']];
 function draw(toEnd){
   drawNav();drawThreads();
   $('dock').hidden=S.view!=='task';$('revBtn').hidden=S.view!=='task'||!S.files.length;
   if(S.view!=='task')return;
   const v=$('view');
+  if(!S.msgs.length&&!S.id&&S.site&&!S.site.made){v.className='col';v.style.height='';v.replaceChildren(siteForm());return}
   if(!S.msgs.length&&!S.id){
     const n=store.get('evolve_user_name');
     v.className='col';v.style.height='100%';
-    v.replaceChildren(el('div',{id:'empty'},el('h2',{},n?`What should we build, ${n}?`:'What should we build?'),el('div',{},...SUG.map(([i,m,t])=>el('button',{class:'sug',onclick:()=>{setMode(m);$('input').value=t;grow();syncSend();$('input').focus()}},icon(i),t)))));
+    v.replaceChildren(el('div',{id:'empty'},el('h2',{},n?`What should we build, ${n}?`:'What should we build?'),el('div',{},...SUG.map(([i,m,t])=>el('button',{class:'sug',onclick:()=>{if(m==='site')return newSite();setMode(m);$('input').value=t;grow();syncSend();$('input').focus()}},icon(i),t)))));
     return;
   }
   v.style.height='';
@@ -498,7 +520,7 @@ function drawMsg(m){
   }
   if(m.pending){const t=el('span',{class:'shim'},'Working');m.tick=t;return el('div',{class:'a',role:'status'},t)}
   if(m.error)return el('div',{class:'err',role:'alert'},el('p',{},m.error),el('button',{class:'btn',onclick:()=>retry(m)},'Try again'));
-  const{parts,files,sources}=m.parsed||(m.parsed=parseReply(m.text)),box=el('div',{class:'a'});
+  const{parts,files,sources,site}=m.parsed||(m.parsed=parseReply(m.text)),box=el('div',{class:'a'});
   if(m.meta){
     const bits=[`Worked for ${m.meta.sec<60?m.meta.sec+'s':Math.floor(m.meta.sec/60)+'m '+m.meta.sec%60+'s'}`],L=m.meta.lessons||[],U=m.meta.urls||[];
     if(L.length)bits.push(`used ${L.length} lesson${L.length>1?'s':''}`);
@@ -507,10 +529,36 @@ function drawMsg(m){
   }
   parts.forEach(p=>{if(p.t==='text')box.append(...prose(p.v));else if(p.t==='code')box.append(codeBox(p.lang,p.v.replace(/\n$/,'')))});
   if(files.length)box.append(changesCard(m,files));
+  if(site)box.append(siteCard(m,site));
   if(sources?.length)box.append(el('div',{class:'srcs'},el('b',{},'From your documents'),...sources.map(s=>el('details',{class:'item'},el('summary',{},el('span',{class:'n'},String(s.n)),el('span',{class:'grow'},s.file),el('span',{class:'muted'},s.place||'')),
     el('div',{class:'in'},el('p',{class:'psg'},s.text),el('button',{class:'btn',onclick:()=>api('/api/docs/open',{id:s.id}).catch(e=>toast(e.message))},'Show the file'))))));
   return box;
 }
+const siteFence=e=>'\n\n```evolve-site\n'+JSON.stringify({id:e.id,v:e.v,name:e.name})+'\n```';
+async function openSite(s){try{const d=await api('/api/sites/get?id='+s.id+'&v='+s.v);review([{path:'index.html',content:d.html}])}catch(e){toast(e.message)}}
+function saveZip(id){const a=el('a',{href:'/api/sites/zip?id='+id,download:''});document.body.append(a);a.click();a.remove()}
+function siteCard(m,s){
+  const later=S.msgs.slice(S.msgs.indexOf(m)+1).some(x=>x.text&&readSite(x.text)?.id===s.id),asked=S.msgs.slice(0,S.msgs.indexOf(m)).reverse().find(x=>x.role==='user')?.text||'';
+  const b=(t,f)=>el('button',{class:'btn',onclick:f},t);
+  return el('div',{class:'changes'},el('div',{},el('span',{class:'grow ell'},`${s.name}, version ${s.v}`),b('Open',()=>openSite(s))),
+    el('div',{class:'flex',style:'border-top:1px solid var(--line);flex-wrap:wrap'},
+      later?b('Go back to this version',()=>siteBack(s,s.v)):b('Download',()=>saveZip(s.id)),
+      !later&&s.v>1?b('Go back to version '+(s.v-1),()=>siteBack(s,s.v-1)):null,
+      s.v>1&&!/^(Went back|Here is)/.test(m.text)?b('Remember for future websites',async()=>{const t=await ask('Remember this for future websites?','Evolve will follow this rule each time it builds a website. You can remove it on the Websites page.','Remember',asked.replace(/\s+/g,' ').slice(0,200));if(!t)return;try{await api('/api/sites/rules',{add:t});toast('Rule saved')}catch(e){toast(e.message)}}):null));
+}
+async function siteBack(s,v){
+  if(S.busy.has(S.id))return;const id=S.id;
+  try{const d=await api('/api/sites/restore',{id:s.id,v}),text='Went back to version '+v+'.'+siteFence(d);
+    await api('/api/chats/append',{id,role:'assistant',text});if(S.id!==id)return;S.msgs.push({role:'assistant',text});S.site={id:s.id,made:true};draw(true);if(innerWidth>1080)openSite(d)}catch(e){toast(e.message)}
+}
+/* pictures are made smaller here, so the website stays fast */
+async function addPicture(f){
+  const img=await createImageBitmap(f).catch(()=>{throw new Error(f.name+" isn't a picture this browser can open")}),k=Math.min(1,1600/Math.max(img.width,img.height));
+  const c=el('canvas',{width:Math.max(1,Math.round(img.width*k)),height:Math.max(1,Math.round(img.height*k))});c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  let data=c.toDataURL('image/webp',.82);if(!data.startsWith('data:image/webp')){const g=c.getContext('2d');g.globalCompositeOperation='destination-over';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);data=c.toDataURL('image/jpeg',.84)}
+  const site=S.site,d=await api('/api/sites/image',{id:site.id||'',name:f.name,data});site.id=d.id;return d.name;
+}
+const WEB=/\b(build|make|create|design|need|want|fais|cr[ée]+r?|cr[ée]e)\b.{0,40}\b(web ?sites?|landing page|home ?page|site (web|internet))\b/i;
 function changesCard(m,files){
   const head=el('span',{class:'grow'},`${files.length} file${files.length>1?'s':''}`),rows=files.map(f=>{const c=el('span',{class:'n'});return{f,c,b:el('button',{class:'f',onclick:()=>review(files,f.path)},el('span',{class:'grow ell mono'},f.path),c)}});
   api('/api/agent/apply',{files,dry_run:true}).then(d=>{
@@ -521,7 +569,7 @@ function changesCard(m,files){
 }
 async function send(text,typed=text){
   const fresh=!S.id;if(fresh)S.id=newId();
-  const id=S.id,mode=S.mode,t0=Date.now(),tpl=S.tpl;
+  const id=S.id,mode=S.mode,t0=Date.now(),tpl=S.tpl,site=S.site;
   if(fresh){setTitle(typed.replace(/\s+/g,' ').slice(0,45));store.set('evolve_active_chat_id',id)}
   S.msgs=S.msgs.filter(m=>!m.error);
   S.msgs.push({role:'user',text});const wait={role:'assistant',pending:true};S.msgs.push(wait);
@@ -530,9 +578,37 @@ async function send(text,typed=text){
     await api('/api/chats/upsert',{id,title:fresh?S.title:'',mode,message:text});loadThreads();
     api('/api/recall/save',{text:typed,role:'user'}).catch(()=>{});
   }catch(e){toast("This task isn't being saved: "+e.message)}
-  await answer(id,msgs,wait,mode,t0,tpl);
+  await answer(id,msgs,wait,mode,t0,tpl,site);
 }
-async function answer(id,msgs,wait,mode,t0,tpl){
+/* greetings and a plain "yes" are answered from what is already known, not by the model */
+const HI=/^\s*(hi|hello|hey|hiya|bonjour|bonsoir|salut|coucou|good (morning|afternoon|evening))( there| again| evolve( ai)?)?[\s!.,?]*$/i,YES=/^\s*(yes|yep|yeah|sure|ok|okay|go ahead|do it|please do|yes please|oui|vas-y|d'accord)( please| do it| go ahead)?[\s!.,]*$/i;
+const NOW='Shall I try it now?',MORE='Shall we continue with it?';
+function unfinished(msgs){
+  let open='';
+  msgs.forEach((m,i)=>{if(m.role==='user'&&YES.test(m.text))open='';if(m.role!=='user'||HI.test(m.text)||YES.test(m.text))return;const a=msgs.slice(i+1).find(x=>x.role==='assistant');
+    open=a&&a.text&&!readSite(a.text)&&/\b(add|change|make|put|move|remove|delete|use|create|write|replace|set|show|ajoute|change|mets|supprime|enl[eè]ve)/i.test(m.text)?m.text:''});
+  return open;
+}
+async function fromMemory(msgs,mode,tpl,site){
+  if(tpl||mode==='docs')return null;
+  const users=msgs.filter(m=>m.role==='user'),text=users.at(-1).text,before=msgs.slice(0,msgs.indexOf(users.at(-1))),said=[...before].reverse().find(m=>m.role==='assistant'&&m.text)?.text||'';
+  const n=store.get('evolve_user_name'),hello='Hi'+(n?' '+n[0].toUpperCase()+n.slice(1):'')+'. ';
+  if(site?.made&&HI.test(text)){
+    const d=await api('/api/sites/get?id='+site.id),todo=unfinished(before);
+    return{reply:hello+`We're working on ${d.name}, now at version ${d.latest}. `+(todo?`Your last request didn't go through: "${todo.replace(/\s+/g,' ').slice(0,300)}"\n\n${NOW}`:'What would you like to change next?')};
+  }
+  if(site?.made&&YES.test(text)&&said.includes(NOW)){const todo=unfinished(before);if(todo)return{request:todo}}
+  if(site||mode!=='chat')return null;
+  if(users.length===1&&HI.test(text)){
+    const w=(await api('/api/sites').catch(()=>({sites:[]}))).sites[0],past=S.chats.find(c=>c.id!==S.id&&!HI.test(c.title));
+    if(w)return{reply:hello+`Last time we worked on your website for ${w.name}. ${MORE} Or tell me what else you need.`};
+    if(past)return{reply:hello+`Your last task was "${past.title}". You can open it on the left, or tell me what you need now.`};
+    return null;
+  }
+  if(YES.test(text)&&said.includes(MORE)){const w=(await api('/api/sites')).sites[0];if(w)return{reply:`Here is ${w.name}. What would you like to change?`+siteFence(w),open:w.id}}
+  return null;
+}
+async function answer(id,msgs,wait,mode,t0,tpl,site){
   const tick=setInterval(()=>{if(wait.tick)wait.tick.textContent=`Working for ${Math.round((Date.now()-t0)/1000)}s`},1000);
   let done;
   try{
@@ -540,26 +616,31 @@ async function answer(id,msgs,wait,mode,t0,tpl){
     const note=`Today is ${new Date().toLocaleString('en-US',{dateStyle:'full',timeStyle:'short'})}.`+(name?` The user's name is ${name}.`:'');
     const body={mode,messages:[{role:'system',content:note},...msgs.filter(m=>m.text).map(m=>({role:m.role,content:plainText(m.text)}))]};
     if(cloud){body.provider=store.get('evolve_byok_provider');body.api_key=store.get('evolve_byok_key')}else{if(!S.model)throw new Error('No model is available. Start Ollama, or add your own API key in Settings.');body.model=S.model}
-    let d;
-    if(tpl){
+    let d;const known=await fromMemory(msgs.filter(m=>m!==wait),mode,tpl,site);
+    if(known?.reply){d={reply:known.reply,model:'Evolve'};if(known.open&&S.id===id){S.site={id:known.open,made:true};hint()}}
+    else if(tpl){
       const e=await api('/api/template/edit',{content:tpl.content,themes:TPL[tpl.id].themes,request:[...msgs].reverse().find(m=>m.role==='user').text,model:body.model,provider:body.provider,api_key:body.api_key});
       const next={id:tpl.id,content:e.content};if(S.id===id)S.tpl=next;
       d={reply:e.changed.length?e.reply+'\n\n```evolve-template\n'+JSON.stringify(next)+'\n```':e.reply,model:cloud?PROV[body.provider]+' (your key)':S.model+' (Local Ollama)'};
+    }else if(site){
+      const e=await api('/api/sites/ask',{id:site.id,style:site.style,known:site.known,request:known?.request||[...msgs].reverse().find(m=>m.role==='user').text,messages:body.messages,model:body.model,provider:body.provider,api_key:body.api_key});
+      site.id=e.id;site.made=true;if(S.id===id)hint();
+      d={reply:e.reply+(e.changed?siteFence(e):''),model:cloud?PROV[body.provider]+' (your key)':S.model+' (Local Ollama)'};
     }else if(mode==='docs'){
       const e=await api('/api/docs/ask',body);
       d={reply:e.sources.length?e.reply+'\n\n```evolve-sources\n'+JSON.stringify(e.sources)+'\n```':e.reply,model:cloud?PROV[body.provider]+' (your key)':S.model+' (Local Ollama)'};
     }else d=await api('/api/chat',body);
     done={role:'assistant',text:d.reply,meta:{sec:Math.max(1,Math.round((Date.now()-t0)/1000)),model:d.model,lessons:d.lessons,urls:d.fetched_urls}};
     api('/api/chats/append',{id,role:'assistant',text:d.reply}).then(loadThreads).catch(()=>toast("The reply couldn't be saved"));
-  }catch(e){done={role:'assistant',error:e.message,mode,tpl}}
+  }catch(e){done={role:'assistant',error:/404/.test(e.message)&&(site||mode==='docs')?RESTART:e.message,mode,tpl,site}}
   clearInterval(tick);msgs[msgs.indexOf(wait)]=done;S.busy.delete(id);
   if(S.id===id&&S.view==='task'){
     S.msgs=msgs;const s=$('scroll'),near=s.scrollHeight-s.scrollTop-s.clientHeight<160;draw(near);
-    if(done.text){const f=(done.parsed||parseReply(done.text)).files;if(f.length&&innerWidth>1080)review(f)}
+    if(done.text){const f=(done.parsed||parseReply(done.text)).files;if(f.length&&innerWidth>1080)review(f);const w=readSite(done.text);if(w&&innerWidth>1080)openSite(w)}
   }else drawThreads();
   syncSend();
 }
-function retry(m){const id=S.id,msgs=S.msgs,wait={role:'assistant',pending:true};msgs[msgs.indexOf(m)]=wait;S.busy.set(id,{msgs});draw(true);syncSend();answer(id,msgs,wait,m.mode||S.mode,Date.now(),m.tpl)}
+function retry(m){const id=S.id,msgs=S.msgs,wait={role:'assistant',pending:true};msgs[msgs.indexOf(m)]=wait;S.busy.set(id,{msgs});draw(true);syncSend();answer(id,msgs,wait,m.mode||S.mode,Date.now(),m.tpl,m.site)}
 
 /* ---------- review panel ---------- */
 function setFiles(f){S.files=f;S.diffs=null;S.result=null;S.rev++;$('revBtn').hidden=S.view!=='task'||!f.length}
@@ -614,7 +695,7 @@ $('grip').onkeydown=e=>{const d={ArrowLeft:40,ArrowRight:-40}[e.key];if(d){e.pre
 
 /* ---------- pages ---------- */
 let pageTimer;
-const PAGES={docs:['Documents',pDocs],memory:['Lessons',pMemory],run:['Evolve loop',pRun],templates:['Templates',pTemplates],node:['This computer',pNode],net:['Network',pNet]};
+const PAGES={docs:['Documents',pDocs],memory:['Lessons',pMemory],run:['Evolve loop',pRun],templates:['Websites',pTemplates],node:['This computer',pNode],net:['Network',pNet]};
 function go(k){saveDraft();S.view=k;showRev(false);setTitle(PAGES[k][0]);draw();const p=el('div',{class:'page'});$('view').style.height='';$('view').replaceChildren(p);$('scroll').scrollTop=0;PAGES[k][1](p)}
 let docsCloudOk='';
 async function docsReady(){
@@ -674,9 +755,19 @@ function pRun(p){
     el('label',{class:'flex',style:'margin-bottom:16px'},ln,'Save a lesson if every attempt fails'),b),out);
 }
 async function pTemplates(p){
-  p.append(el('h2',{},'Templates'),el('p',{},'Open one, then say what to change. The design stays as it is while your words, prices and colours go in.'));
-  try{const T=await api('/templates.json');T.sort((a,b)=>!!b.rich-!!a.rich);
-    p.append(el('div',{class:'grid',style:'grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))'},...T.map(t=>{
+  p.append(el('h2',{},'Websites'),el('p',{},'Describe a business and Evolve builds the page. Then change it by chat, add your own pictures and download it. It is yours to put online anywhere.'),el('button',{class:'btn pri',onclick:()=>newSite()},'New website'));
+  const mine=el('div'),thumb=()=>el('iframe',{sandbox:'allow-scripts',tabindex:'-1','aria-hidden':'true',scrolling:'no',loading:'lazy',title:''});p.append(mine);
+  const showMine=async()=>{try{const d=await api('/api/sites');mine.replaceChildren(...[d.sites.length?el('h3',{style:'margin-top:32px'},'Your websites'):null,d.sites.length?el('div',{class:'grid',style:'grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))'},...d.sites.map(s=>{
+      const f=thumb();api('/api/sites/get?id='+s.id).then(x=>f.srcdoc=x.html).catch(()=>{});
+      return el('div',{class:'tpl',style:'cursor:default'},el('span',{class:'shot'},f),el('b',{},s.name),el('div',{class:'flex',style:'margin-top:10px;flex-wrap:wrap'},el('button',{class:'btn','aria-label':'Change '+s.name,onclick:async()=>{newSite();S.site={id:s.id,made:true};setTitle(s.name);hint();$('view').replaceChildren(el('div',{class:'page'},el('h2',{},s.name),el('p',{},'Say what to change in the box below, or attach a picture.')));openSite(s)}},'Change'),el('button',{class:'btn','aria-label':'Download '+s.name,onclick:()=>saveZip(s.id)},'Download'),
+        el('button',{class:'btn danger','aria-label':'Delete '+s.name,onclick:async()=>{if(await ask('Delete '+s.name+'?','This deletes every version and its pictures from this computer. It cannot be undone.','Delete')){try{await api('/api/sites/delete',{id:s.id});showMine()}catch(e){toast(e.message)}}}},'Delete')))})):null,
+    d.rules.length?el('h3',{style:'margin-top:32px'},'Your design rules'):null,...d.rules.map(r=>el('div',{class:'mrow',style:'grid-template-columns:minmax(0,1fr) auto'},el('span',{},r),el('button',{class:'btn',style:'width:auto','aria-label':'Remove rule: '+r,onclick:async()=>{try{await api('/api/sites/rules',{remove:r});showMine()}catch(e){toast(e.message)}}},'Remove')))].filter(Boolean))}catch(e){mine.replaceChildren(el('p',{class:'bad',style:'margin-top:14px'},/404/.test(e.message)?RESTART:e.message))}};
+  await showMine();p.append(el('h3',{style:'margin-top:32px'},'Start from a design'),el('p',{class:'muted'},'Pick a look. Evolve fills it with your own words, and you can change the colours, fonts and layout later.'));
+  const looks=el('div',{class:'grid',style:'grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))'});p.append(looks);
+  api('/api/sites/samples').then(L=>L.forEach(x=>{const f=thumb();f.srcdoc=x.html;looks.append(el('button',{class:'tpl',onclick:()=>newSite(x)},el('span',{class:'shot'},f),el('b',{},x.label),el('span',{class:'muted'},'Use this design')))})).catch(()=>{});
+  p.append(el('h3',{style:'margin-top:32px'},'Ready-made page'),el('p',{class:'muted'},'A finished restaurant page. Open it and say what to change.'));
+  try{const T=await api('/templates.json');const rich=T.filter(t=>t.rich);
+    p.append(el('div',{class:'grid',style:'grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))'},...rich.map(t=>{
       const f=el('iframe',{sandbox:'allow-scripts',tabindex:'-1','aria-hidden':'true',scrolling:'no',loading:'lazy',title:''});
       loadTpl(t.id).then(x=>f.srcdoc=tplFile(t.id,x.content).content).catch(e=>f.replaceWith(el('span',{class:'shotmsg'},e.message)));
       return el('button',{class:'tpl',onclick:()=>useTemplate(t.id).catch(e=>toast(e.message))},el('span',{class:'shot'},f),el('b',{},t.name),el('span',{class:'muted'},t.desc))})));
@@ -873,7 +964,7 @@ const loadModels=pollModels;
 $('modelBtn').onclick=async e=>{const b=e.currentTarget;if(menuBtn===b)return closeMenu();await loadModels();
   menu(b,[{head:'On this computer'},...(S.models.length?S.models.map(m=>({t:m.name,s:m.size_gb+' GB',on:S.model===m.name,f:()=>setModel(m.name)})):[{t:'Install a model',f:openSetup}]),{t:'Get more models',f:openSetup},{head:'Cloud'},...(hasKey()?[{t:PROV[store.get('evolve_byok_provider')],s:'your key',on:S.model.startsWith('cloud:'),f:()=>setModel('cloud:'+store.get('evolve_byok_provider'))}]:[]),{t:hasKey()?'Change API key':'Add an API key',f:openSettings}])};
 function setMode(m){S.mode=m;hint();store.set('evolve_code_mode',m==='code'?'1':'0');document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)))}
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(b.dataset.mode==='docs'&&S.tpl){newTask();}setMode(b.dataset.mode)});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(S.site||(b.dataset.mode==='docs'&&S.tpl))newTask();setMode(b.dataset.mode)});
 function grow(){const t=$('input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,220)+'px'}
 async function readPdf(f){
   if(!window.pdfjsLib){const base='/vendor/';
@@ -889,6 +980,7 @@ let atts=[];
 function drawAtts(){$('att').hidden=!atts.length;$('att').replaceChildren(...atts.map((a,i)=>el('span',{class:'chip'},el('span',{class:'ell'},a.name),el('button',{type:'button',class:'ib','aria-label':'Remove '+a.name,onclick:()=>{atts.splice(i,1);drawAtts()}},icon('x')))))}
 $('attach').onclick=()=>$('file').click();
 $('file').onchange=async e=>{for(const f of [...e.target.files]){
+    if(/^image\//.test(f.type)){if(!S.site){toast('Pictures can only be added to a website. Start one from Websites.');continue}try{atts.push({name:await addPicture(f),pic:true})}catch(x){toast(/404/.test(x.message)?RESTART:x.message)}continue}
     if(/\.pdf$/i.test(f.name)){try{atts.push({name:f.name,text:await readPdf(f)})}catch(x){toast(x.message)}continue}
     if(f.size>60000){toast(f.name+' is too large. The limit is 60 KB for a text file.');continue}
     const t=await f.text();if(t.includes('\0')){toast(f.name+" isn't a text or PDF file");continue}
@@ -897,7 +989,7 @@ $('file').onchange=async e=>{for(const f of [...e.target.files]){
 function syncSend(){$('send').disabled=!$('input').value.trim()||S.busy.has(S.id)}
 $('input').addEventListener('input',()=>{grow();syncSend()});
 $('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('comp').requestSubmit()}});
-$('comp').onsubmit=async e=>{e.preventDefault();const t=$('input').value.trim();if(!t||S.busy.has(S.id))return;if(S.node&&!S.node.active){openSetup();return}if(S.mode==='docs'&&!S.tpl&&!await docsReady())return;$('input').value='';S.drafts[S.id]='';grow();const a=atts;atts=[];drawAtts();send(t+a.map(f=>`\n\nAttached file ${f.name}:\n\`\`\`\n${f.text.trimEnd()}\n\`\`\``).join(''),t)};
+$('comp').onsubmit=async e=>{e.preventDefault();const t=$('input').value.trim();if(!t||S.busy.has(S.id))return;if(S.node&&!S.node.active){openSetup();return}if(!S.id&&!S.tpl&&!S.site&&S.mode==='chat'&&!atts.length&&WEB.test(t))S.site={};if(S.mode==='docs'&&!S.tpl&&!S.site&&!await docsReady())return;$('input').value='';S.drafts[S.id]='';grow();const a=atts;atts=[];drawAtts();send(t+a.map(f=>f.pic?`\n\nPicture added: ${f.name}`:`\n\nAttached file ${f.name}:\n\`\`\`\n${f.text.trimEnd()}\n\`\`\``).join(''),t)};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 if(!SR||!isSecureContext)$('mic').hidden=true; // browsers block the microphone on a plain Wi-Fi address
 $('mic').onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang=navigator.language||'en-US';rec.interimResults=false;

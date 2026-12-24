@@ -6,6 +6,7 @@ import node_setup
 import p2p
 import template_edit
 import recall_memory
+import site_builder
 PWA_MANIFEST = '{"name":"Evolve AI","short_name":"Evolve AI","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#ffffff","icons":[{"src":"/icon.png","sizes":"512x512","type":"image/png"}]}'
 
 
@@ -3549,6 +3550,28 @@ def make_handler(db_path: str, api_key: str = ""):
             if _gp == "/icon.png":
                 self._send_file("icons/evolve.png", "image/png")
                 return
+            if _gp.startswith("/api/sites"):
+                q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+                try:
+                    if _gp == "/api/sites":
+                        self._send_json(200, site_builder.listing())
+                    elif _gp == "/api/sites/samples":
+                        self._send_json(200, site_builder.samples())
+                    elif _gp == "/api/sites/get":
+                        self._send_json(200, site_builder.view(q.get("id", ""), int(q.get("v") or 0)))
+                    elif _gp == "/api/sites/zip":
+                        name, data = site_builder.bundle(q.get("id", ""))
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/zip")
+                        self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+                        self.send_header("Content-Length", str(len(data)))
+                        self.end_headers()
+                        self.wfile.write(data)
+                    else:
+                        self._send_json(404, {"error": "Not found"})
+                except (ValueError, OSError) as e:
+                    self._send_json(400, {"error": str(e)})
+                return
             if _gp == "/api/docs":
                 self._send_json(200, {**docs.status(), "here": is_loopback(self.client_address[0])})
                 return
@@ -3749,6 +3772,26 @@ def make_handler(db_path: str, api_key: str = ""):
                 body = json.loads(raw)
             except Exception as e:
                 self._send_json(400, {"error": f"Invalid JSON: {e}"})
+                return
+
+            if self.path.startswith("/api/sites/"):
+                action, sid = self.path[len("/api/sites/"):], str(body.get("id") or "")
+                try:
+                    if action == "ask":
+                        self._send_json(200, site_builder.ask(body, _call_user_cloud_key))
+                    elif action == "image":
+                        self._send_json(200, site_builder.add_image(sid, str(body.get("name") or ""), str(body.get("data") or "")))
+                    elif action == "restore":
+                        self._send_json(200, site_builder.restore(sid, int(body.get("v") or 0)))
+                    elif action == "rules":
+                        self._send_json(200, {"rules": site_builder.set_rules(str(body.get("add") or ""), str(body.get("remove") or ""))})
+                    elif action == "delete":
+                        site_builder.delete(sid)
+                        self._send_json(200, site_builder.listing())
+                    else:
+                        self._send_json(404, {"error": "Not found"})
+                except (ValueError, TypeError, OSError) as e:
+                    self._send_json(400, {"error": str(e)})
                 return
 
             if self.path.startswith("/api/docs/"):

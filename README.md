@@ -32,6 +32,12 @@ PowerPoint, CSV, HTML and text files into `docs.db` on this computer, finds matc
 With a cloud model, the question and the matching passages go to that provider, and the app asks first. Folders can only be
 added from the computer that runs Evolve. `vendor/` holds unmodified copies of PDF.js (Apache 2.0) and pypdf (BSD 3-Clause).
 
+## Websites
+In **Websites**, describe a business and Evolve builds a page to change by chat. The model writes content and picks from set
+styles; `site_design.py` draws the page, so an edit can't break the layout. Every version is kept in `sites/<id>/`. The ZIP
+holds one HTML file per page plus the pictures, with fonts built in and nothing loaded from the internet. The request form opens the
+visitor's email app. Fonts in `templates/fonts/` use the SIL Open Font License.
+
 ## Approved models
 `models.json` lists the models Evolve offers and the exact versions that were tested. Nodes fetch it from `main` once a day
 and accept it only if it is signed by the key in `publisher_key.txt`. Updates are never automatic: the app keeps the old
