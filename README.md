@@ -19,12 +19,27 @@ The server can run code, so without an access key it only answers on this comput
 On first run the app checks the computer, installs a model through Ollama and activates the node. Each node has its own
 Ed25519 key, and its node ID is a fingerprint of that key.
 
-Sharing is off until you turn it on in **Network**. It uses a separate read-only port (8766). Both sides must accept the
+Sharing is off until you turn it on in **Team**, under **Advanced**, or create or join a team. It uses a separate read-only port (8766). Both sides must accept the
 connection. Lessons are signed by the node that proved them, and a received lesson is only used after its test passes in a
 sandbox with no network and no access to your files (`sandbox-exec` on macOS, `bwrap` on Linux). Without a working sandbox,
 including on Windows, received lessons are kept but not used.
 
 Nodes find each other on the same local network. Across the internet, use a private network such as Tailscale.
+
+## Team
+
+Open **Team** to connect the computers in one office. One person creates the team and gives colleagues a code; they type it
+on the same Wi-Fi and are in. Anyone can suggest an answer, only the admin approves it, and approved answers are then used in
+chats on every computer in the team.
+
+Everything goes directly between the computers, encrypted with a team key. Removing a computer replaces that key. Chats,
+documents and personal memory are never shared, and team answers are never sent to cloud models. Connecting to a computer
+outside the team is under **Advanced** on the same page.
+
+## About you
+"Remember that…" in a chat, or the **About you** page, saves a fact in `about_me.json` on this computer. Evolve may offer to
+remember something, but only saves it when the user agrees. It is added to chats with local models, to cloud models only if the
+user turns that on, and never to lessons, other nodes, websites or document answers. Passwords, card numbers and keys are refused.
 
 ## Ask your documents
 Add folders in **Documents**, then choose **Documents** next to the message box and ask. Evolve indexes PDF, Word, Excel,

@@ -180,10 +180,11 @@ label.fld>span{display:block;font-weight:500;margin-bottom:5px}
 #siteForm{padding:30px 0 28px;display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#siteForm>:not(.fld),#siteForm .wide{grid-column:1/-1}#siteForm textarea.inp{min-height:84px;font:inherit}@media(max-width:600px){#siteForm{grid-template-columns:1fr}}
 textarea.inp{font:12.5px/1.6 var(--mono);min-height:130px;resize:vertical}
 .out{background:var(--soft);border-radius:10px;margin-top:14px;white-space:pre-wrap}
-.meter{display:grid;grid-template-columns:70px 1fr 120px;gap:12px;align-items:center;padding:7px 0}
+.explain{border-left:3px solid var(--line);margin:4px 0 18px 2px;padding:4px 0 4px 18px;max-width:62ch}.explain p{margin-bottom:10px}.explain h4{font-weight:600;margin:14px 0 6px}.explain ul{margin:0 0 14px;padding-left:18px}.explain li{margin-bottom:6px}.now b{font-weight:600}.now.good b{color:var(--add)}.now.busy b{color:var(--warn)}.now.bad b{color:var(--del)}.now.bad{color:inherit}.why{width:28px;height:28px;margin-left:2px;vertical-align:middle;color:var(--ink2)}.why[aria-expanded=true]{background:var(--hover);color:var(--ink)}
+.meter{display:grid;grid-template-columns:108px 1fr 120px;gap:12px;align-items:center;padding:7px 0}
 .meter i{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;display:block}
 .meter i b{display:block;height:100%;background:var(--ink2)}
-.meter span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.meter>span:first-child{white-space:nowrap}.meter>span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:left;padding:8px 12px 8px 2px;border-bottom:1px solid var(--line)}
@@ -227,6 +228,9 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
 .prog i b{display:block;height:100%;background:var(--ink);transition:width .4s}
 .note{background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .note p{flex:1;min-width:220px}
+.tcards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}.tcard{border:1px solid var(--line);border-radius:12px;padding:18px}.tcard>p.muted{margin-top:4px}@media(max-width:720px){.tcards{grid-template-columns:1fr}}
+.tcode{background:var(--soft);border-radius:12px;padding:18px 20px;margin-bottom:22px}.tcode strong{font-size:22px;letter-spacing:.04em;overflow-wrap:anywhere}.tcode ol{margin:14px 0;padding-left:20px;line-height:1.8}
+.tdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-right:7px}.tdot.on{background:var(--add)}.tadd{margin-top:14px}.tadd>summary{display:inline-flex;list-style:none;cursor:pointer}.tadd>summary::-webkit-details-marker{display:none}.tbtn{margin-top:12px;font-size:13px}
 .su-go{display:flex;align-items:center;gap:10px;margin-top:26px;flex-wrap:wrap}
 .chk{display:grid;grid-template-columns:20px minmax(0,1fr);gap:4px 10px;border-top:1px solid var(--line);padding:11px 0;align-items:center}
 .chk:last-child{border-bottom:1px solid var(--line)}
@@ -322,7 +326,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
 'use strict';
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}}};
-const ICON={net:'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 8l-5 8M13 8l5 8M7 18h10',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',book:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',flask:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',cpu:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',side:'M4 5h16v14H4zM10 5v14',review:'M4 5h16v14H4zM14 5v14M7 9h4M7 13h3',x:'M6 6l12 12M18 6L6 18',up:'M12 19V5M6 11l6-6 6 6',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',dots:'M5 12h.01M12 12h.01M19 12h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',check:'M5 12l5 5 9-10',code:'M8 7l-5 5 5 5M16 7l5 5-5 5',page:'M4 5h16v14H4zM4 9h16',help:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01',pin:'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'};
+const ICON={net:'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 8l-5 8M13 8l5 8M7 18h10',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',book:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',flask:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',cpu:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',info:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 7.6v.4',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0',lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',side:'M4 5h16v14H4zM10 5v14',review:'M4 5h16v14H4zM14 5v14M7 9h4M7 13h3',x:'M6 6l12 12M18 6L6 18',up:'M12 19V5M6 11l6-6 6 6',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',dots:'M5 12h.01M12 12h.01M19 12h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',check:'M5 12l5 5 9-10',code:'M8 7l-5 5 5 5M16 7l5 5-5 5',page:'M4 5h16v14H4zM4 9h16',help:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01',pin:'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'};
 function icon(n){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',ICON[n]);s.append(p);return s}
 function el(tag,props,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v===true?'':v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
 let toastT;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3200)}
@@ -418,7 +422,7 @@ function prose(text){
 const codeBox=(label,code)=>el('div',{class:'code'},el('header',{},label,el('button',{class:'ib','aria-label':'Copy code',onclick:()=>copy(code)},icon('copy'))),el('pre',{},code));
 
 /* ---------- sidebar ---------- */
-const NAV=[['new','plus','New task'],['search','search','Search'],['docs','folder','Documents'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Websites'],['net','net','Network'],['node','cpu','This computer']];
+const NAV=[['new','plus','New task'],['search','search','Search'],['docs','folder','Documents'],['me','user','About you'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Websites'],['net','net','Team'],['node','cpu','This computer']];
 function drawNav(){$('nav').replaceChildren(...NAV.map(([k,i,t])=>el('button',{class:'row','aria-current':S.view===k||(k==='new'&&S.view==='task'&&!S.id)?'true':null,onclick:()=>{if(k==='search')return openSearch();k==='new'?newTask():go(k);narrowClose()}},icon(i),el('span',{class:'grow'},t),k==='node'&&S.models.some(m=>m.version==='update'&&!m.has_previous)?el('span',{class:'dot wait',role:'img','aria-label':'Model update available',style:'margin:0 4px'}):null,k==='search'?el('span',{class:'kbd'},/Mac/.test(navigator.platform)?'⌘K':'Ctrl K'):null)))}
 const parseTs=s=>new Date((s||'').replace(' ','T'));
 function age(s){const m=(Date.now()-parseTs(s))/6e4;if(!(m>=1))return 'now';if(m<60)return Math.floor(m)+'m';if(m<1440)return Math.floor(m/60)+'h';if(m<43200)return Math.floor(m/1440)+'d';return Math.floor(m/43200)+'mo'}
@@ -522,16 +526,20 @@ function drawMsg(m){
   if(m.error)return el('div',{class:'err',role:'alert'},el('p',{},m.error),el('button',{class:'btn',onclick:()=>retry(m)},'Try again'));
   const{parts,files,sources,site}=m.parsed||(m.parsed=parseReply(m.text)),box=el('div',{class:'a'});
   if(m.meta){
-    const bits=[`Worked for ${m.meta.sec<60?m.meta.sec+'s':Math.floor(m.meta.sec/60)+'m '+m.meta.sec%60+'s'}`],L=m.meta.lessons||[],U=m.meta.urls||[];
+    const bits=[`Worked for ${m.meta.sec<60?m.meta.sec+'s':Math.floor(m.meta.sec/60)+'m '+m.meta.sec%60+'s'}`],L=m.meta.lessons||[],U=m.meta.urls||[],T=m.meta.team||[];
+    if(T.length)bits.push(`used ${T.length} team answer${T.length>1?'s':''}`);
     if(L.length)bits.push(`used ${L.length} lesson${L.length>1?'s':''}`);
     if(U.length)bits.push(`read ${U.length} page${U.length>1?'s':''}`);
-    box.append(el('details',{class:'act'},el('summary',{},bits.join(', '),icon('right')),el('ul',{},el('li',{},m.meta.model),...L.map(l=>el('li',{},l.rule+(l.from?` (from ${l.from})`:''))),...U.map(u=>el('li',{},'Read '+u)))));
+    box.append(el('details',{class:'act'},el('summary',{},bits.join(', '),icon('right')),el('ul',{},el('li',{},m.meta.model),...L.map(l=>el('li',{},l.rule+(l.from?` (from ${l.from})`:''))),...T.map(t=>el('li',{},`Your team's answer: ${t.question}`+(t.by?` (from ${t.by})`:''))),...U.map(u=>el('li',{},'Read '+u)))));
   }
   parts.forEach(p=>{if(p.t==='text')box.append(...prose(p.v));else if(p.t==='code')box.append(codeBox(p.lang,p.v.replace(/\n$/,'')))});
   if(files.length)box.append(changesCard(m,files));
+  if(m.keep?.length)box.append(keepCard(m));
   if(site)box.append(siteCard(m,site));
   if(sources?.length)box.append(el('div',{class:'srcs'},el('b',{},'From your documents'),...sources.map(s=>el('details',{class:'item'},el('summary',{},el('span',{class:'n'},String(s.n)),el('span',{class:'grow'},s.file),el('span',{class:'muted'},s.place||'')),
     el('div',{class:'in'},el('p',{class:'psg'},s.text),el('button',{class:'btn',onclick:()=>api('/api/docs/open',{id:s.id}).catch(e=>toast(e.message))},'Show the file'))))));
+  if(m.meta?.team?.length)box.append(el('div',{class:'srcs'},el('b',{},'Approved by your team'),...m.meta.team.map(t=>el('details',{class:'item',open:''},el('summary',{},el('span',{class:'grow'},t.question),el('span',{class:'muted'},t.by||'')),el('div',{class:'in'},el('p',{class:'psg'},t.answer))))));
+  if(S.team?.team&&!files.length&&!site&&!sources?.length&&(m.meta?.gap||m.meta?.model!=='Evolve')&&!m.meta?.team?.length&&m===S.msgs.at(-1)||m.shared)box.append(teamCard(m));
   return box;
 }
 const siteFence=e=>'\n\n```evolve-site\n'+JSON.stringify({id:e.id,v:e.v,name:e.name})+'\n```';
@@ -580,6 +588,60 @@ async function send(text,typed=text){
   }catch(e){toast("This task isn't being saved: "+e.message)}
   await answer(id,msgs,wait,mode,t0,tpl,site);
 }
+/* what the user asked Evolve to remember about them */
+S.me={on:true,cloud:false,items:[]};
+const loadMe=async()=>{try{S.me=await api('/api/me')}catch{}try{S.team=await api('/api/team')}catch{}};
+const meDo=async(a,b)=>{S.me=await api('/api/me/'+a,b);return S.me};
+function aboutNote(out){
+  if(!S.me.on||!S.me.items.length||(out&&!S.me.cloud))return'';
+  return'\n\nThe user asked you to remember these things about them, and "I", "my" and "you" in this list all mean the user, not the assistant:\n'+S.me.items.map(i=>'- '+i.text).join('\n')+'\nFollow any wishes about how to answer. Use the rest only when it helps with the question, and do not mention this list.';
+}
+/* wishes about how to answer are repeated beside the question, because small models forget what is far away */
+const WISH=/\b(answers?|repl(?:y|ies)|respond|responses?|write to me|speak to me|talk to me|r[ée]ponds?|r[ée]ponses?|tutoie)\b/i;
+function withWishes(messages,out){
+  const w=aboutNote(out)?S.me.items.filter(i=>WISH.test(i.text)).map(i=>i.text):[],last=messages.at(-1);
+  if(w.length&&last?.role==='user')last.content+='\n\n(How I want you to answer: '+w.join('. ')+'.)';
+  return messages;
+}
+const KEEP=/^\s*(?:please |can you |could you )?(?:remember|note|retiens|souviens-toi)(?: that| this| que| :)?[\s:,]+(?=\S)([\s\S]{3,})$/i,DROP=/^\s*(?:please |can you |could you )?(?:forget|oublie)(?: that| about| que)?[\s:,]+(?=\S)([\s\S]{3,})$/i;
+const WHO=/\bwhat (?:do|did|have) you (?:know|remember|saved?|remembered)(?: about me)?\b[^a-z]*$|\bwho am i\b|que sais-tu (?:de|sur) moi|te souviens-tu de moi/i;
+const SELF=/\b(?:i am|i'm|im|i live|i work|i run|i own|i have (?:a|an|two|three|\d)|i prefer|i always|i don't like|i speak|my (?:name|business|company|shop|clinic|wife|husband|partner|son|daughter|team|job|brand)|call me|our (?:company|business|shop|team)|je suis|j'habite|je travaille|je préfère|je parle|mon entreprise|ma société|ma femme|mon mari)\b/i;
+async function meCommand(text){
+  let m;
+  if(WHO.test(text)){await loadMe();const n=S.me.items;return n.length?'This is what you asked me to remember:\n\n'+n.map(i=>'- '+i.text).join('\n')+(S.me.on?'':'\n\nMemory is off, so I am not using it.')+'\n\nYou can change or delete any of it in **About you**.':'Nothing yet. Tell me "remember that…", or add something in **About you**.'}
+  if((m=text.match(KEEP))&&!/\?\s*$/.test(text)){const t=m[1].trim().replace(/[.\s]+$/,'');await meDo('add',{text:t[0].toUpperCase()+t.slice(1)});return`I'll remember that: ${t}.\n\nYou can change or delete it in **About you**.`}
+  if(m=text.match(DROP)){
+    await loadMe();const w=t=>new Set(t.toLowerCase().match(/[\p{L}\d]{4,}/gu)||[]),q=w(m[1]),hit=S.me.items.map(i=>({i,n:[...w(i.text)].filter(x=>q.has(x)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+    if(!hit.length)return"I don't have anything like that saved.";
+    if(hit[1]&&hit[1].n===hit[0].n)return'I have more than one thing like that:\n\n'+hit.map(h=>'- '+h.i.text).join('\n')+'\n\nDelete the right one in **About you**.';
+    await meDo('delete',{id:hit[0].i.id});return`Forgotten: "${hit[0].i.text}".`;
+  }
+  return null;
+}
+async function offerMemory(id,text,done){
+  if(!S.me.on||text.length>1500||!SELF.test(text)||S.model.startsWith('cloud:')||isCloudTag(S.model)||!S.model)return;
+  try{const{facts}=await api('/api/me/suggest',{text,model:S.model});if(!facts.length)return;done.keep=facts;if(S.id===id&&S.view==='task'){const s=$('scroll'),near=s.scrollHeight-s.scrollTop-s.clientHeight<160;draw(near)}}catch{}
+}
+function keepCard(m){
+  return el('div',{class:'changes',role:'group','aria-label':'Remember this?'},el('div',{},el('span',{class:'grow'},'Remember this about you?')),...m.keep.map(f=>{
+    const drop=()=>{m.keep=m.keep.filter(x=>x!==f);draw()};
+    return el('div',{class:'flex',style:'border-top:1px solid var(--line);flex-wrap:wrap'},el('span',{class:'grow',style:'min-width:180px'},f),el('button',{class:'btn','aria-label':'Remember: '+f,onclick:async()=>{try{await meDo('add',{text:f});toast('Saved in About you');drop()}catch(e){toast(e.message)}}},'Remember'),el('button',{class:'btn','aria-label':'Do not remember: '+f,onclick:drop},'No'))}));
+}
+async function pMe(p){
+  p.append(el('h2',{},'About you'),el('p',{},'What Evolve remembers about you in every chat. You decide what goes in. It stays on this computer and is never shared with other nodes.'));
+  const box=el('div'),inp=el('input',{class:'inp grow',maxlength:'300',placeholder:'I run a bakery in Hong Kong. Answer me in French.','aria-label':'Something to remember',style:'min-width:200px'}),msg=el('p',{class:'bad',role:'alert'});
+  const act=async(a,b)=>{msg.textContent='';try{await meDo(a,b);show();return true}catch(e){msg.textContent=/404/.test(e.message)?RESTART:e.message}};
+  const tick=(k,t,sub)=>{const c=el('input',{type:'checkbox'});c.checked=S.me[k];c.onchange=()=>act('settings',{[k]:c.checked});return el('label',{class:'flex',style:'align-items:flex-start;flex-wrap:nowrap;margin-top:12px'},c,el('span',{},t,el('div',{class:'muted'},sub)))};
+  const show=()=>box.replaceChildren(...[
+    S.me.items.length?el('div',{},...S.me.items.map(i=>el('div',{class:'mrow',style:'grid-template-columns:minmax(0,1fr) auto'},el('span',{style:'overflow-wrap:anywhere'},i.text),el('div',{class:'flex'},
+      el('button',{class:'btn',style:'width:auto','aria-label':'Change: '+i.text,onclick:async()=>{const t=await ask('Change this','','Save',i.text);if(t!==null&&t.trim()&&t!==i.text)act('edit',{id:i.id,text:t})}},'Change'),
+      el('button',{class:'btn danger',style:'width:auto','aria-label':'Delete: '+i.text,onclick:()=>act('delete',{id:i.id})},'Delete'))))):el('p',{class:'muted'},'Nothing yet. Add something above, or write "remember that…" in any chat.'),
+    el('h3',{style:'margin-top:32px'},'How it is used'),
+    tick('on','Use this in chats','When you say something about yourself in a chat, Evolve can also ask if you want it remembered.'),
+    tick('cloud','Also send it to cloud models','Off: when you use a cloud model or your own API key, these things stay on this computer.')].filter(Boolean));
+  p.append(el('form',{class:'flex',style:'margin-bottom:22px',onsubmit:async e=>{e.preventDefault();if(inp.value.trim()&&await act('add',{text:inp.value}))inp.value=''}},inp,el('button',{class:'btn pri'},'Remember')),msg,box);
+  try{S.me=await api('/api/me');show()}catch(e){msg.textContent=/404/.test(e.message)?RESTART:e.message}
+}
 /* greetings and a plain "yes" are answered from what is already known, not by the model */
 const HI=/^\s*(hi|hello|hey|hiya|bonjour|bonsoir|salut|coucou|good (morning|afternoon|evening))( there| again| evolve( ai)?)?[\s!.,?]*$/i,YES=/^\s*(yes|yep|yeah|sure|ok|okay|go ahead|do it|please do|yes please|oui|vas-y|d'accord)( please| do it| go ahead)?[\s!.,]*$/i;
 const NOW='Shall I try it now?',MORE='Shall we continue with it?';
@@ -590,9 +652,11 @@ function unfinished(msgs){
   return open;
 }
 async function fromMemory(msgs,mode,tpl,site){
-  if(tpl||mode==='docs')return null;
+  if(tpl)return null;
+  if(mode==='docs'){const t=msgs.filter(m=>m.role==='user').at(-1).text;return KEEP.test(t)||WHO.test(t)?{reply:await meCommand(t)}:null}
   const users=msgs.filter(m=>m.role==='user'),text=users.at(-1).text,before=msgs.slice(0,msgs.indexOf(users.at(-1))),said=[...before].reverse().find(m=>m.role==='assistant'&&m.text)?.text||'';
   const n=store.get('evolve_user_name'),hello='Hi'+(n?' '+n[0].toUpperCase()+n.slice(1):'')+'. ';
+  if(!site){const said=await meCommand(text);if(said)return{reply:said}}
   if(site?.made&&HI.test(text)){
     const d=await api('/api/sites/get?id='+site.id),todo=unfinished(before);
     return{reply:hello+`We're working on ${d.name}, now at version ${d.latest}. `+(todo?`Your last request didn't go through: "${todo.replace(/\s+/g,' ').slice(0,300)}"\n\n${NOW}`:'What would you like to change next?')};
@@ -613,9 +677,10 @@ async function answer(id,msgs,wait,mode,t0,tpl,site){
   let done;
   try{
     const cloud=S.model.startsWith('cloud:'),name=store.get('evolve_user_name');
-    const note=`Today is ${new Date().toLocaleString('en-US',{dateStyle:'full',timeStyle:'short'})}.`+(name?` The user's name is ${name}.`:'');
+    const note=`Today is ${new Date().toLocaleString('en-US',{dateStyle:'full',timeStyle:'short'})}.`+(name?` The user's name is ${name}.`:'')+aboutNote(cloud||isCloudTag(S.model));
     const body={mode,messages:[{role:'system',content:note},...msgs.filter(m=>m.text).map(m=>({role:m.role,content:plainText(m.text)}))]};
     if(cloud){body.provider=store.get('evolve_byok_provider');body.api_key=store.get('evolve_byok_key')}else{if(!S.model)throw new Error('No model is available. Start Ollama, or add your own API key in Settings.');body.model=S.model}
+    if(mode!=='docs'&&!site&&!tpl)withWishes(body.messages,cloud||isCloudTag(S.model));
     let d;const known=await fromMemory(msgs.filter(m=>m!==wait),mode,tpl,site);
     if(known?.reply){d={reply:known.reply,model:'Evolve'};if(known.open&&S.id===id){S.site={id:known.open,made:true};hint()}}
     else if(tpl){
@@ -630,7 +695,8 @@ async function answer(id,msgs,wait,mode,t0,tpl,site){
       const e=await api('/api/docs/ask',body);
       d={reply:e.sources.length?e.reply+'\n\n```evolve-sources\n'+JSON.stringify(e.sources)+'\n```':e.reply,model:cloud?PROV[body.provider]+' (your key)':S.model+' (Local Ollama)'};
     }else d=await api('/api/chat',body);
-    done={role:'assistant',text:d.reply,meta:{sec:Math.max(1,Math.round((Date.now()-t0)/1000)),model:d.model,lessons:d.lessons,urls:d.fetched_urls}};
+    if(!known&&!tpl&&!site&&mode!=='docs'){const said=[...msgs].reverse().find(m=>m.role==='user').text;setTimeout(()=>offerMemory(id,said,done),50)}
+    done={role:'assistant',text:d.reply,meta:{sec:Math.max(1,Math.round((Date.now()-t0)/1000)),model:d.model,lessons:d.lessons,urls:d.fetched_urls,team:d.team,gap:d.gap}};
     api('/api/chats/append',{id,role:'assistant',text:d.reply}).then(loadThreads).catch(()=>toast("The reply couldn't be saved"));
   }catch(e){done={role:'assistant',error:/404/.test(e.message)&&(site||mode==='docs')?RESTART:e.message,mode,tpl,site}}
   clearInterval(tick);msgs[msgs.indexOf(wait)]=done;S.busy.delete(id);
@@ -695,7 +761,7 @@ $('grip').onkeydown=e=>{const d={ArrowLeft:40,ArrowRight:-40}[e.key];if(d){e.pre
 
 /* ---------- pages ---------- */
 let pageTimer;
-const PAGES={docs:['Documents',pDocs],memory:['Lessons',pMemory],run:['Evolve loop',pRun],templates:['Websites',pTemplates],node:['This computer',pNode],net:['Network',pNet]};
+const PAGES={me:['About you',pMe],docs:['Documents',pDocs],memory:['Lessons',pMemory],run:['Evolve loop',pRun],templates:['Websites',pTemplates],node:['This computer',pNode],net:['Team',pTeam]};
 function go(k){saveDraft();S.view=k;showRev(false);setTitle(PAGES[k][0]);draw();const p=el('div',{class:'page'});$('view').style.height='';$('view').replaceChildren(p);$('scroll').scrollTop=0;PAGES[k][1](p)}
 let docsCloudOk='';
 async function docsReady(){
@@ -773,11 +839,61 @@ async function pTemplates(p){
       return el('button',{class:'tpl',onclick:()=>useTemplate(t.id).catch(e=>toast(e.message))},el('span',{class:'shot'},f),el('b',{},t.name),el('span',{class:'muted'},t.desc))})));
   }catch(e){p.append(el('p',{class:'bad'},e.message))}
 }
+/* plain-language help for the three bars */
+const EXPLAIN=(()=>{
+  const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
+  const go=(t,what)=>el('button',{class:'btn',onclick:()=>api('/api/computer/open',{what}).catch(e=>toast(e.message))},t);
+  const card=(what,state,now,tips,btns)=>{const out=[el('p',{},what),el('p',{class:'now '+state},el('b',{},now[0]),' '+now[1]),el('h4',{},'What you can do'),el('ul',{},...tips.filter(Boolean).map(t=>el('li',{},t)))];const b=btns.filter(Boolean);if(b.length)out.push(el('div',{class:'flex'},...b));return{out,key:JSON.stringify([now,tips.filter(Boolean),b.map(x=>x.textContent)])}};
+  const nice=n=>hw?.models.find(m=>m.id===n)?.name||n;
+  return{
+    cpu(r,d){
+      const p=Math.round(r.cpu_pct),lvl=p<50?0:p<85?1:2,top=(d?.cpu||[]).filter(a=>a.cpu>=(lvl?5:12)&&!/runs Evolve|^Ollama$/.test(a.name));
+      return card('The CPU is the part of your computer that does the work, like the cooks in a kitchen. The percentage shows how busy they were over the last minute.',['good','busy','bad'][lvl],
+        [['Relaxed.','Your computer has plenty of power left.'],['Busy.','It is working, but it can still keep up.'],['Working very hard.','Things may feel slow and the fan may get loud.']][lvl],
+        [top.length?`${list(top.slice(0,2).map(a=>a.name))} ${top.length>1?'are':'is'} using the most right now. Quit what you don't need.`:lvl?null:'Nothing needs changing.',
+          lvl?'Wait for updates, backups or video calls to finish before you ask Evolve something big.':null,
+          'It is normal for this to jump while Evolve answers. It should drop again after a few seconds.',
+          lvl===2?'If it stays this high for a long time, restart your computer.':null],
+        [d?.mac&&d.here?go('Open Activity Monitor','activity'):null,lvl&&d?.mac&&d.here?go('Choose what opens at startup','login'):null]);
+    },
+    ram(r,d,{refresh}){
+      const pc=Math.round(r.ram_pct),lvl=d?.pressure?{normal:0,tight:1,critical:2}[d.pressure]:pc<85?0:pc<94?1:2,free=Math.max(0,r.ram_total_gb-r.ram_used_gb).toFixed(1),L=d?.loaded||[],held=L.reduce((a,m)=>a+m.gb,0),top=(d?.memory||[]).filter(a=>!/runs Evolve|^Ollama$/.test(a.name)).slice(0,3);
+      const smaller=lvl&&hw?hw.models.filter(m=>S.models.some(x=>x.name===m.id)&&!m.cloud&&m.rating==='good').sort((a,b)=>a.size_gb-b.size_gb)[0]:null;
+      const b=held?el('button',{class:'btn pri',onclick:async e=>{const x=e.currentTarget;x.disabled=true;x.textContent='Freeing';try{await api('/api/computer/free',{});toast('Memory freed. The model loads again with your next question.')}catch(z){toast(z.message)}refresh()}},`Free ${held.toFixed(held<10?1:0)} GB now`):null;
+      return card('Memory is your desk: everything that is open lies on it. An AI model needs a lot of desk space while it answers. This is not the same as disk space, where your files are kept.',['good','busy','bad'][lvl],
+        [['You have enough.',(pc>70&&d?.mac?'The bar looks full, but that is normal: a Mac uses spare memory to keep apps quick.':`About ${free} GB is free.`)],['Getting tight.','Your computer is starting to make room, so things may slow down.'],['Almost full.','This is probably why things feel slow.']][lvl],
+        [held?`${list(L.map(m=>nice(m.name)))} ${L.length>1?'are':'is'} loaded and ${L.length>1?'take':'takes'} about ${held.toFixed(1)} GB. Ollama lets go by itself after a few minutes without questions, or you can do it now.`:null,
+          top.length?`Using the most: ${list(top.map(a=>`${a.name} (about ${a.gb} GB)`))}. ${lvl?'Quit one of them, or close browser tabs you no longer read.':'Closing one gives Evolve more room.'}`:null,
+          smaller&&smaller.id!==S.model?`Choose a smaller model below, such as ${smaller.name}. It needs less memory and answers faster.`:null,
+          d?.swap_gb>=(lvl?2:8)?`Your computer is borrowing ${d.swap_gb} GB from the disk because memory ran out earlier. A restart clears that.`:null,
+          hw?.apple_silicon?`Memory can't be added to this Mac later. With ${Math.round(r.ram_total_gb)} GB, models up to about ${Math.floor((r.ram_total_gb*.75-1)/1.1)} GB run well.`:null],
+        [b,d?.mac&&d.here?go('Open Activity Monitor','activity'):null]);
+    },
+    disk(r,d){
+      const free=Math.round(r.disk_total_gb-r.disk_used_gb),lvl=free>100?0:free>30?1:2,mine=S.models.filter(m=>!isCloudTag(m.name)),all=mine.reduce((a,m)=>a+m.size_gb,0),no=hw?mine.filter(m=>hw.models.find(x=>x.id===m.name)?.rating==='no_memory'):[];
+      return card('The disk is your cupboard: files, apps, photos and AI models are kept there, even when the computer is off. A full disk makes a computer slow and stops updates.',['good','busy','bad'][lvl],
+        [['Plenty of room.',`${free} GB is free.`],['Some room left.',`${free} GB is free. A large model can take 20 GB.`],['Nearly full.',`Only ${free} GB is free. Make some room soon.`]][lvl],
+        [mine.length?`Your ${mine.length} AI model${mine.length>1?'s take':' takes'} about ${Math.round(all)} GB in total.`:null,
+          ...no.map(m=>`${nice(m.name)} takes ${Math.round(m.size_gb)} GB and is too big for this computer's memory. Removing it is the easiest way to win space.`),
+          lvl?'Empty the Trash and look through Downloads. Old videos and installers are often the largest files.':null,
+          !no.length&&!lvl?'Nothing needs changing.':null],
+        [no.length?el('button',{class:'btn pri',onclick:()=>{const b=document.querySelector(`[data-k="${CSS.escape(no[0].name)}rm"]`);if(b){b.scrollIntoView({block:'center'});b.focus()}}},'Show me '+nice(no[0].name)):null,d?.mac&&d.here?go('Open storage settings','storage'):null]);
+    }};
+})();
 async function pNode(p){
-  const live=el('div');
-  p.append(el('h2',{},'This computer'),el('p',{},'Live load, installed models and how each routing option has performed.'),live);
-  const meters=async()=>{try{const r=await api('/api/resources'),row=(n,pc,t)=>el('div',{class:'meter'},el('span',{},n),el('i',{},el('b',{style:`width:${Math.min(100,pc)}%`})),el('span',{},t));
-    live.replaceChildren(row('CPU',r.cpu_pct,Math.round(r.cpu_pct)+'%'),row('Memory',r.ram_pct,`${r.ram_used_gb} / ${r.ram_total_gb} GB`),row('Disk',r.disk_pct,`${r.disk_used_gb} / ${r.disk_total_gb} GB`))}catch(e){live.replaceChildren(el('p',{class:'bad'},e.message))}};
+  const live=el('div'),R={};let res=null,det=null,open='';
+  p.append(el('h2',{},'This computer'),el('p',{},'How hard your computer is working, and which AI models it has. Click the i for a simple explanation and tips.'),live);
+  for(const[k,t]of[['cpu','CPU'],['ram','Memory'],['disk','Disk']]){
+    const bar=el('b',{}),val=el('span',{}),box=el('div',{class:'explain',id:'ex-'+k,hidden:true});
+    const btn=el('button',{class:'ib why','aria-label':'What is '+t+'?','aria-expanded':'false','aria-controls':'ex-'+k,title:'What does this mean?',onclick:()=>{open=open===k?'':k;for(const[x,o]of Object.entries(R)){o.box.hidden=x!==open;o.btn.setAttribute('aria-expanded',String(x===open))}if(open){R[k].key='';explain();look()}}},icon('info'));
+    R[k]={bar,val,box,btn,key:''};live.append(el('div',{class:'meter'},el('span',{},t,btn),el('i',{},bar),val),box);
+  }
+  const bad=el('p',{class:'bad',role:'alert'});live.append(bad);
+  const set=(k,pc,t)=>{R[k].bar.style.width=Math.min(100,pc)+'%';R[k].val.textContent=t};
+  const explain=()=>{if(!open||!res)return;const o=R[open],parts=EXPLAIN[open](res,det,{refresh:look}),key=parts.key;if(o.key===key)return;const f=o.box.contains(document.activeElement)?document.activeElement.textContent:'';o.key=key;o.box.replaceChildren(...parts.out);if(f)[...o.box.querySelectorAll('button')].find(b=>b.textContent===f)?.focus()};
+  const look=async()=>{if(!open)return;try{det=await api('/api/computer');explain()}catch(e){if(/404/.test(e.message)){R[open].box.replaceChildren(el('p',{},RESTART))}}};
+  let beat=0;
+  const meters=async()=>{try{res=await api('/api/resources');bad.textContent='';set('cpu',res.cpu_pct,Math.round(res.cpu_pct)+'%');set('ram',res.ram_pct,`${res.ram_used_gb} / ${res.ram_total_gb} GB`);set('disk',res.disk_pct,`${res.disk_used_gb} / ${res.disk_total_gb} GB`);if(open){explain();if(++beat%2===0)look()}}catch(e){bad.textContent=e.message}};
   await meters();clearInterval(pageTimer);pageTimer=setInterval(()=>p.isConnected?meters():clearInterval(pageTimer),3000);
   const table=(h,rows)=>el('div',{class:'tw'},el('table',{},el('thead',{},el('tr',{},...h.map(x=>el('th',{},x)))),el('tbody',{},...rows.map(r=>el('tr',{},...r.map(x=>el('td',{class:'n'},String(x))))))));
   if(S.node)p.append(el('h3',{},'Your node'),S.node.active?el('p',{},'Active since '+new Date(S.node.activated_at).toLocaleDateString()+'. ID ',el('span',{class:'mono',style:'overflow-wrap:anywhere'},S.node.node_id)):el('button',{class:'btn pri',onclick:openSetup},'Activate your node'));
@@ -785,9 +901,66 @@ async function pNode(p){
   try{const a=(await api('/api/divisions')).div5_efficiency.arms;p.append(el('h3',{},'Routing results'),a.length?table(['Option','Runs','Passed','Average time'],a.map(x=>[x.arm_id,x.runs,x.pass_rate_pct+'%',x.avg_latency_sec+' s'])):el('p',{class:'muted'},'No runs yet.'))}catch(e){p.append(el('p',{class:'bad'},e.message))}
 }
 
+async function pTeam(p){
+  p.append(el('h2',{},'Team'));
+  if(!S.node?.active){p.append(el('p',{},'Activate this computer first, then connect it to your office.'),el('button',{class:'btn pri',onclick:openSetup},'Activate your node'));return}
+  const box=el('div'),msg=el('p',{role:'status',style:'margin-top:10px;min-height:20px'});let last='',busy=false;
+  const act=async(path,body,working,done)=>{
+    if(busy)return;busy=true;msg.className='shim';msg.textContent=working||'Working';
+    try{const d=await api('/api/team/'+path,body||{});S.team=d;msg.className='muted';msg.textContent=typeof done==='function'?done(d):done||'';draw(d);return true}
+    catch(e){msg.className='bad';msg.textContent=/404/.test(e.message)?RESTART:e.message}finally{busy=false}
+  };
+  const btn=(t,f,c='',label)=>el('button',{type:'button',class:'btn '+c,style:'width:auto',onclick:f,'aria-label':label},t);
+  const inp=(label,o)=>{const i=el('input',{class:'inp',style:'width:100%;margin-top:5px',...o});return[el('label',{style:'display:block;margin-top:14px;font-size:13px'},label,i),i]};
+  const[meL,me]=inp('Your name, as colleagues will see it',{maxlength:'60',placeholder:'Marie, front desk'}),[tnL,tn]=inp('Team name',{maxlength:'60',placeholder:'Hong Kong office'}),[cdL,cd]=inp('Team code',{maxlength:'40',placeholder:'K7PM-4QXD-9TRW-2HNB',autocapitalize:'characters',autocomplete:'off',spellcheck:'false'}),
+    [adL,ad]=inp('Address of the computer that made the code',{maxlength:'100',placeholder:'192.168.1.20'}),[qL,q]=inp('Question or topic',{maxlength:'300',placeholder:'What are our opening hours?'}),an=el('textarea',{class:'inp',maxlength:'4000',rows:'4',style:'width:100%;margin-top:5px;resize:vertical;padding:9px 11px;height:auto;font-family:inherit',placeholder:'We are open Monday to Friday, 9 am to 6 pm.'});
+  const card=(t,sub,go,button,...kids)=>el('form',{class:'tcard',onsubmit:e=>{e.preventDefault();go()}},el('b',{},t),el('p',{class:'muted'},sub),...kids,el('button',{class:'btn pri',style:'margin-top:16px'},button));
+  const needName=()=>{if(me.value.trim())return true;me.focus();msg.className='bad';msg.textContent='Add your name first.'};
+  const start=[el('p',{},"Connect the computers in your office so every Evolve gives the same answers your team has approved. It works directly between your computers, with no server in the middle."),el('div',{style:'max-width:380px'},meL),el('div',{class:'tcards'},
+    card('Start a team','Do this on one computer. You get a code to give to your colleagues.',()=>needName()&&act('create',{name:tn.value,me:me.value},'Creating your team','Your team is ready. Give the code to your colleagues.'),'Create team',tnL),
+    card('Join a team','Type the code from the person who started the team. Use the same Wi-Fi.',()=>needName()&&act('join',{code:cd.value,address:ad.value,me:me.value},'Looking for your team. This can take 25 seconds.',d=>'You joined '+d.team+'.'),'Join team',cdL,el('details',{style:'margin-top:12px'},el('summary',{class:'muted',style:'cursor:pointer;font-size:13px'},"It can't find my team"),el('p',{class:'muted',style:'margin-top:8px'},'Some office Wi-Fi hides computers from each other. Ask for the address shown on the Team page of the other computer.'),adL)))];
+  const addBox=el('details',{class:'tadd'},el('summary',{class:'btn'},''),el('form',{onsubmit:async e=>{e.preventDefault();const admin=S.team.admin;if(await act('suggest',{question:q.value,answer:an.value},'Saving',admin?'Saved. Your team gets it within a minute.':'Sent to your admin. The team can use it once it is approved.')){q.value=an.value='';addBox.open=false}}},qL,el('label',{style:'display:block;margin-top:14px;font-size:13px'},'Answer',an),el('button',{class:'btn pri',style:'margin-top:14px'},'Save')));
+  const ago=s=>s<90?'just now':s<5400?Math.round(s/60)+' minutes ago':s<172800?Math.round(s/3600)+' hours ago':Math.round(s/86400)+' days ago';
+  const item=(a,...btns)=>el('details',{class:'item'},el('summary',{},el('span',{class:'grow'},a.question),el('span',{class:'muted'},a.by)),el('div',{class:'in'},el('p',{class:'psg'},a.answer),el('div',{class:'flex'},...btns)));
+  const edit=async a=>{const t=await ask('Change this answer',a.question,'Save',a.answer);if(t!==null&&t.trim()&&t!==a.answer)act('decide',{id:a.id,status:'approved',question:a.question,answer:t},'Saving','Saved. Your team gets it within a minute.')};
+  const draw=d=>{
+    const key=JSON.stringify({...d,members:d.members?.map(m=>({...m,seen:m.online?0:Math.round((m.seen||0)/60)}))});if(key===last)return;last=key;
+    if(!d.team){if(!me.value)me.value=/^(evolve node|my node|test)$/i.test(d.name)?'':d.name;box.replaceChildren(...(d.removed_from?[el('p',{class:'bad'},`This computer was removed from ${d.removed_from}. Its team answers are gone from here.`)]:[]),...start);return}
+    const opened=[...box.querySelectorAll('.item[open]')].map(x=>x.dataset.id),out=[],others=d.members.length>1;
+    out.push(el('p',{style:'margin-bottom:18px'},`This computer is in ${d.team}. `+(d.admin?'You approve what the team shares.':'Your admin approves what the team shares.')));
+    if(!d.sharing)out.push(el('div',{class:'note'},el('p',{},'Sharing is off, so this computer is not in step with the team.'),btn('Turn on',async()=>{await api('/api/p2p/sharing',{on:true}).catch(e=>toast(e.message));last='';load()},'pri')));
+    if(d.admin)out.push(d.invite?el('div',{class:'tcode'},el('p',{class:'muted'},'Team code'),el('div',{class:'flex'},el('strong',{class:'mono grow'},d.invite.code),btn('Copy',()=>navigator.clipboard.writeText(d.invite.code).then(()=>toast('Code copied'),()=>toast('Select the code and copy it')),'pri')),
+        el('ol',{},el('li',{},'Install Evolve on the other computer, on the same Wi-Fi.'),el('li',{},'Open Team there and choose Join a team.'),el('li',{},'Type this code. That is all.')),
+        el('p',{class:'muted'},`Anyone with this code can join, so give it only to colleagues. It works for ${d.invite.days} more day${d.invite.days===1?'':'s'}.`+(d.address?` If the other computer can't find this one, use the address ${d.address}.`:'')),el('div',{class:'flex',style:'margin-top:10px'},btn('Make a new code',()=>act('invite',{},'','The old code no longer works.')),btn('Stop the code',()=>act('invite',{on:false},'','Nobody can join until you make a new code.'))))
+      :el('div',{class:'note'},el('p',{},'Nobody can join right now. Make a code to add a colleague.'),btn('Make a code',()=>act('invite',{}),'pri')));
+    if(d.waiting.length)out.push(el('h3',{},d.admin?'Waiting for your approval':'Waiting for your admin'),el('div',{},...d.waiting.map(a=>{const x=item(a,...(d.admin?[btn('Approve',()=>act('decide',{id:a.id,status:'approved'},'Saving','Approved. Your team gets it within a minute.'),'pri','Approve: '+a.question),btn('Change and approve',()=>edit(a)),btn('Decline',()=>act('decide',{id:a.id,status:'declined'},'','Declined.'))]:[]));x.dataset.id=a.id;x.open=d.admin&&d.waiting.length<4;return x})));
+    addBox.firstChild.textContent=d.admin?'Add an answer':'Suggest an answer';
+    out.push(el('h3',{},'What your team knows'),d.answers.length?el('div',{},...d.answers.map(a=>{const x=item(a,...(d.admin?[btn('Change',()=>edit(a)),btn('Delete',async()=>{if(await ask('Delete this answer?',a.question+' It is removed from every computer in the team.','Delete'))act('decide',{id:a.id,status:'deleted'},'','Deleted.')},'danger')]:[]));x.dataset.id=a.id;return x})):el('p',{class:'muted'},'Nothing yet. Start with a question your colleagues ask often, such as prices, opening hours or how to handle a refund.'),addBox);
+    out.push(el('h3',{},'Computers'),el('div',{},...d.members.map(m=>el('div',{class:'mrow',style:'grid-template-columns:minmax(0,1fr) auto'},el('div',{},el('b',{},m.name),el('div',{class:'muted'},el('span',{class:'tdot'+(m.online?' on':'')}),[m.me?'This computer':m.online?'Connected':m.seen==null?'Not reachable. It may be off or on another Wi-Fi.':'Last seen '+ago(m.seen),m.admin?'admin':''].filter(Boolean).join(', '))),
+      d.admin&&!m.me?btn('Remove',async()=>{if(await ask('Remove '+m.name+'?','It gets nothing new from the team, and its team answers are deleted the next time it connects. The team code stops working too.','Remove'))act('remove',{id:m.id},'Removing',m.name+' is removed.')},'danger','Remove '+m.name):el('span')))));
+    out.push(el('p',{class:'muted',style:'margin-top:22px'},'Shared with the team: approved answers and proven code lessons. Never shared: your chats, documents, and what Evolve knows about you.'));
+    if(!d.admin||!others)out.push(btn('Leave team',async()=>{if(await ask('Leave '+d.team+'?',others?'The team answers are deleted from this computer.':'You are the only one here, so this deletes the team and its answers.','Leave'))act('leave',{},'','You left the team.')},'danger'));
+    box.replaceChildren(...out);box.querySelectorAll('.item').forEach(x=>{if(opened.includes(x.dataset.id))x.open=true});
+  };
+  const adv=el('details',{style:'margin-top:36px;border-top:1px solid var(--line);padding-top:14px'},el('summary',{class:'muted',style:'cursor:pointer'},'Advanced: connect outside your team')),inner=el('div');adv.append(inner);let more=null;
+  adv.ontoggle=async()=>{if(adv.open&&!more){more=()=>{};more=await pNet(inner)}};
+  p.append(msg,box,adv);
+  const load=async()=>{if(busy||document.querySelector('dialog[open]'))return;try{S.team=await api('/api/team');adv.firstChild.textContent='Advanced: connect outside your team'+(S.team.requests?` (${S.team.requests} waiting for you)`:'');draw(S.team)}catch(e){msg.className='bad';msg.textContent=/404/.test(e.message)?RESTART:e.message}};
+  await load();clearInterval(pageTimer);pageTimer=setInterval(()=>{if(!p.isConnected)return clearInterval(pageTimer);if(!addBox.open)load();if(adv.open&&more)more()},4000);
+}
+/* turn a chat reply into a team answer */
+function teamCard(m){
+  if(m.shared)return el('p',{class:'muted',style:'margin-top:10px;font-size:13px'},m.shared);
+  if(!m.sharing)return el('button',{class:'btn tbtn',onclick:()=>{m.sharing=true;redraw()}},m.meta?.gap?(S.team.admin?'Add the answer':'Suggest the answer'):S.team.admin?'Save for the team':'Suggest to the team');
+  const asked=S.msgs.slice(0,S.msgs.indexOf(m)).reverse().find(x=>x.role==='user')?.text||'';
+  const q=el('input',{class:'inp',style:'width:100%',maxlength:'300','aria-label':'Question or topic',value:m.sq??asked.slice(0,300)}),a=el('textarea',{class:'inp',rows:'5',maxlength:'4000','aria-label':'Answer',style:'width:100%;margin-top:8px;resize:vertical;padding:9px 11px;height:auto;font-family:inherit'}),er=el('p',{class:'bad',role:'alert'});
+  a.value=m.sa??(m.meta?.gap?'':plainText(m.text).slice(0,4000));q.oninput=()=>m.sq=q.value;a.oninput=()=>m.sa=a.value;
+  return el('form',{class:'tcard',style:'margin-top:12px',onsubmit:async e=>{e.preventDefault();try{const d=await api('/api/team/suggest',{question:q.value,answer:a.value});m.shared=d.result==='approved'?'Saved for your team.':'Sent to your admin for approval.';redraw()}catch(x){er.textContent=x.message}}},
+    el('p',{class:'muted',style:'margin-bottom:8px'},m.meta?.gap?'Write the answer your colleagues should get.':'Check it first. Your colleagues will get this answer.'),q,a,er,el('div',{class:'flex',style:'margin-top:10px'},el('button',{class:'btn pri'},S.team.admin?'Save for the team':'Send to admin'),el('button',{type:'button',class:'btn',onclick:()=>{m.sharing=false;redraw()}},'Cancel')));
+}
+const redraw=()=>{if(S.view==='task'){const s=$('scroll'),t=s.scrollTop;draw(false);s.scrollTop=t}};
 async function pNet(p){
-  p.append(el('h2',{},'Network'),el('p',{},'Connect to other Evolve nodes and swap lessons directly, with no server in the middle. A lesson that one node proves can help every node connected to it.'));
-  if(!S.node?.active){p.append(el('button',{class:'btn pri',onclick:openSetup},'Activate your node'));return}
+  p.append(el('p',{class:'muted',style:'margin:10px 0 16px'},'Swap proven lessons with a computer that is not in your team. It never gets your team answers.'));
   const box=el('div'),addr=el('input',{class:'inp grow',placeholder:'192.168.1.20','aria-label':'Node address',style:'min-width:200px'}),add=el('button',{class:'btn'},'Connect'),msg=el('p',{role:'status',style:'margin-top:8px'});let last='';
   const act=async(path,body,done)=>{msg.className='shim';msg.textContent=path==='connect'?'Connecting':'Working';try{const d=await api('/api/p2p/'+path,body);msg.className='muted';msg.textContent=done?done(d):'';draw(d)}catch(e){msg.className='bad';msg.textContent=e.message}};
   const row=(name,sub,...btns)=>el('div',{class:'mrow',style:'grid-template-columns:minmax(0,1fr) auto'},el('div',{},el('b',{},name),el('div',{class:'muted',style:'overflow-wrap:anywhere'},sub)),el('div',{class:'flex'},...btns));
@@ -800,7 +973,7 @@ async function pNet(p){
     if(d.sharing){
       if(!d.safe_testing)out.push(el('p',{class:'bad',style:'margin-bottom:18px'},"This computer can't run other nodes' tests safely, so their lessons will be kept but not used."));
       if(d.requests.length)out.push(el('h3',{},'Wants to connect'),el('div',{},...d.requests.map(x=>row(x.name,x.id,btn('Ignore',()=>act('disconnect',{id:x.id})),btn('Accept',()=>act('connect',{id:x.id},()=>'Connected'),true)))));
-      out.push(el('h3',{},'Connected nodes'),d.peers.length?el('div',{},...d.peers.map(x=>row(x.name,x.error||(x.last_sync?`Synced ${age(x.last_sync)==='now'?'just now':age(x.last_sync)+' ago'}, ${x.received||0} lesson${x.received===1?'':'s'} received`:'Not synced yet'),btn('Disconnect',()=>act('disconnect',{id:x.id}))))):el('p',{class:'muted'},'None yet. Connect to a node below.'));
+      out.push(el('h3',{},'Connected nodes'),(d.peers=d.peers.filter(x=>!x.team)).length?el('div',{},...d.peers.map(x=>row(x.name,x.error||(x.last_sync?`Synced ${age(x.last_sync)==='now'?'just now':age(x.last_sync)+' ago'}, ${x.received||0} lesson${x.received===1?'':'s'} received`:'Not synced yet'),btn('Disconnect',()=>act('disconnect',{id:x.id}))))):el('p',{class:'muted'},'None yet. Connect to a node below.'));
       if(d.peers.length)out.push(el('div',{style:'margin-top:12px'},btn('Sync now',()=>act('sync',{},()=>'Sync finished'))));
       if(d.found.length)out.push(el('h3',{},'Nodes you can connect to'),el('div',{},...d.found.map(x=>row(x.name,x.how==='nearby'?'On your network, '+x.id:'Known through '+x.how+', '+x.id,btn('Connect',()=>act('connect',{id:x.id},()=>'Connected. They need to accept before lessons arrive.'))))));
       out.push(el('h3',{},'Connect by address'),el('p',{class:'muted',style:'margin-bottom:10px'},d.addresses.length?`Your address is ${d.addresses[0]}. It works on the same Wi-Fi, or over a private network such as Tailscale.`:'Your network address could not be found.'),form);
@@ -809,7 +982,7 @@ async function pNet(p){
   };
   p.append(box,msg);
   const load=async()=>{try{draw(await api('/api/p2p'))}catch(e){msg.className='bad';msg.textContent=e.message}};
-  await load();clearInterval(pageTimer);pageTimer=setInterval(()=>p.isConnected?load():clearInterval(pageTimer),4000);
+  await load();return load;
 }
 
 /* ---------- search ---------- */
@@ -1041,7 +1214,7 @@ async function ram(){if(document.hidden||!$('lock').hidden)return;try{const r=aw
 async function start(){
   S.started=true;theme(store.get('evolve_theme'));setMode(S.mode);setSide(!narrow());drawModel();draw();syncSend();
   drawNode();api('/api/node').then(n=>{S.node=n;drawNode();if(!n.active)openSetup()}).catch(()=>{});
-  await loadThreads();loadModels();ram();setInterval(ram,1e4);setInterval(drawThreads,6e4);
+  loadMe();await loadThreads();loadModels();ram();setInterval(ram,1e4);setInterval(drawThreads,6e4);
   const id=new URLSearchParams(location.search).get('chat')||store.get('evolve_active_chat_id');
   if(id&&!S.id&&S.view==='task'&&S.chats.some(c=>c.id===id))openTask(id);else $('input').focus();
 }

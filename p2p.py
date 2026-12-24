@@ -458,7 +458,14 @@ def sync_peer(peer_id: str, db_path: str) -> Dict:
     try:
         if hello(peer["address"])["id"] != peer_id:
             raise PeerError("A different node answered at that address")
-        items = _get(peer["address"], "/p2p/lessons", peer_id).get("lessons")
+        got = _get(peer["address"], "/p2p/lessons", peer_id)
+        if "box" in got:  # computers in the same team encrypt this
+            import team
+            try:
+                got = {"lessons": team.open_from_team(got["box"])}
+            except ValueError as e:
+                raise PeerError("Waiting for the team list to update") from e
+        items = got.get("lessons")
         if not isinstance(items, list):
             raise PeerError("That node sent something unreadable")
         own = {r["id"] for r in _local_rows(db_path)}
@@ -543,6 +550,8 @@ def _discover(stop: threading.Event) -> None:
                 raw, (host, _) = s.recvfrom(2048)
                 msg = json.loads(raw)
                 if msg["evolve"] == 1:
+                    if str(msg["id"])[:40] not in _seen:
+                        last = 0.0  # someone new: say hello back at once
                     _remember(str(msg["id"])[:40], str(msg["name"])[:60], f"http://{host}:{int(msg['port'])}", "nearby")
             except (OSError, ValueError, KeyError, TypeError):
                 pass
@@ -561,8 +570,8 @@ def _handler(db_path: str):
             self.end_headers()
             self.wfile.write(raw)
 
-        def _caller(self) -> Optional[str]:
-            """ID of the connected node making this request, or None."""
+        def _signer(self) -> Optional[str]:
+            """ID of the node that signed this request, or None."""
             h = self.headers
             key, stamp = h.get("X-Evolve-Key", ""), h.get("X-Evolve-Time", "")
             try:
@@ -572,7 +581,14 @@ def _handler(db_path: str):
                 return None
             if not fresh or not verify(key, f"evolve-request-v1\n{self.path}\n{node_id()}\n{stamp}".encode("utf-8"), h.get("X-Evolve-Sig", "")):
                 return None
-            peers = load_state()["peers"]
+            return pid
+
+        def _caller(self) -> Optional[str]:
+            """ID of the connected node making this request, or None."""
+            h, pid = self.headers, self._signer()
+            if not pid:
+                return None
+            key, peers = h.get("X-Evolve-Key", ""), load_state()["peers"]
             if peers.get(pid, {}).get("connected"):
                 return pid
             if pid not in peers and len(peers) < 200:  # show it to the user as a request
@@ -585,9 +601,27 @@ def _handler(db_path: str):
                 change_state(lambda s: s["peers"].setdefault(pid, {"name": name, "key": key, "address": address, "connected": False, "asked": now()}))
             return None
 
+        def do_POST(self):
+            import team
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+                if self.path != "/p2p/team/join" or not 0 < size <= 8192:
+                    raise ValueError
+                data = json.loads(self.rfile.read(size))
+                if not isinstance(data, dict):
+                    raise ValueError
+            except ValueError:
+                self._send(404, {"error": "not found"})
+                return
+            self._send(*team.handle_join(data, self.client_address[0]))
+
         def do_GET(self):
+            import team
             url = urlparse(self.path)
-            if url.path == "/p2p/hello":
+            if url.path == "/p2p/team/state":
+                caller = self._signer()
+                self._send(*(team.state_for(caller) if caller else (403, {"error": "not connected"})))
+            elif url.path == "/p2p/hello":
                 nonce = parse_qs(url.query).get("nonce", [""])[0][:64]
                 self._send(200, {"key": public_key(), "name": _node_name(), "signature": sign(f"evolve-hello-v1\n{nonce}\n{node_id()}".encode("utf-8"))})
             elif url.path in ("/p2p/lessons", "/p2p/peers"):
@@ -595,7 +629,8 @@ def _handler(db_path: str):
                 if not caller:
                     self._send(403, {"error": "not connected"})
                 elif url.path == "/p2p/lessons":
-                    self._send(200, {"lessons": shareable(db_path)})
+                    lessons = shareable(db_path)
+                    self._send(200, {"box": team.seal_for_team(lessons)} if team.is_member(caller) else {"lessons": lessons})
                 else:
                     self._send(200, {"peers": [{"id": i, "name": p["name"], "address": p["address"]}
                                                for i, p in load_state()["peers"].items() if p.get("connected") and i != caller]})
@@ -627,6 +662,7 @@ def start(db_path: str) -> None:
     with _run_lock:
         if _running:
             return
+        import team
         public_key()
         try:
             server = ThreadingHTTPServer(("0.0.0.0", P2P_PORT), _handler(db_path))
@@ -634,7 +670,7 @@ def start(db_path: str) -> None:
             raise PeerError(f"Port {P2P_PORT} is already in use on this computer") from e
         server.daemon_threads = True
         stop = threading.Event()
-        for target, args in ((server.serve_forever, ()), (_discover, (stop,)), (_sync_loop, (db_path, stop))):
+        for target, args in ((server.serve_forever, ()), (_discover, (stop,)), (_sync_loop, (db_path, stop)), (team.loop, (stop,))):
             threading.Thread(target=target, args=args, daemon=True).start()
         _running = (server, stop)
 
@@ -677,7 +713,7 @@ def _my_addresses() -> List[str]:
 
 def status(db_path: str) -> Dict:
     state = load_state()
-    peers = [{"id": i, **{k: p.get(k) for k in ("name", "address", "connected", "last_sync", "received", "error")}} for i, p in state["peers"].items()]
+    peers = [{"id": i, **{k: p.get(k) for k in ("name", "address", "connected", "last_sync", "received", "error", "team")}} for i, p in state["peers"].items()]
     fresh = [dict(v) for v in list(_seen.values()) if time.time() - v["at"] < (60 if v["how"] == "nearby" else 3600) and v["id"] not in state["peers"]]
     return {
         "sharing": bool(_running), "addresses": _my_addresses() if _running else [], "safe_testing": sandbox_ready() if _running else None,

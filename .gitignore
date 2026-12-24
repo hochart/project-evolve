@@ -20,3 +20,5 @@ p2p_state.json
 .sandbox-check-*
 models_cache.json
 sites/
+about_me.json*
+team.json*
