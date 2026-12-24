@@ -1,3 +1,123 @@
+import chats_store
+import recall_memory
+PWA_MANIFEST = '{"name":"Evolve AI","short_name":"Evolve AI","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#2563eb"}'
+
+
+def _agent_workspace():
+    ws = Path.home() / "project-evolve" / "workspace"
+    ws.mkdir(parents=True, exist_ok=True)
+    return ws
+
+def _agent_safe_path(rel_path):
+    ws = _agent_workspace().resolve()
+    target = (ws / rel_path.lstrip("/\\")).resolve()
+    if not str(target).startswith(str(ws)):
+        raise ValueError("Path escapes workspace sandbox.")
+    return target
+
+def _agent_apply_and_test(files, run_pytest=True):
+    import subprocess
+    ws = _agent_workspace()
+    written = []
+    for f in files or []:
+        rel = (f.get("path") or "").strip()
+        content = f.get("content", "")
+        if not rel:
+            continue
+        tp = _agent_safe_path(rel)
+        tp.parent.mkdir(parents=True, exist_ok=True)
+        tp.write_text(content, encoding="utf-8")
+        written.append(str(tp.relative_to(ws)))
+    test_out = ""
+    passed = None
+    if run_pytest and written:
+        try:
+            proc = subprocess.run(
+                ["python3", "-m", "pytest", "-q"],
+                cwd=str(ws),
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            passed = (proc.returncode == 0)
+            test_out = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[:4000]
+        except Exception as e:
+            passed = False
+            test_out = f"pytest error: {e}"
+    return {"workspace": str(ws), "written": written, "passed": passed, "test_output": test_out}
+
+
+def _get_live_resources():
+    import os, shutil, time
+    # CPU load (1-min average normalized to cores)
+    cpu_cores = os.cpu_count() or 1
+    try:
+        load1, _, _ = os.getloadavg()
+        cpu_pct = round(min(100.0, (load1 / cpu_cores) * 100.0), 1)
+    except Exception:
+        load1, cpu_pct = 0.0, 0.0
+
+    # Disk usage
+    try:
+        du = shutil.disk_usage(Path.home())
+        disk_total_gb = round(du.total / (1024 ** 3), 1)
+        disk_used_gb = round(du.used / (1024 ** 3), 1)
+        disk_pct = round((du.used / du.total) * 100.0, 1) if du.total else 0.0
+    except Exception:
+        disk_total_gb, disk_used_gb, disk_pct = 0.0, 0.0, 0.0
+
+    # RAM total (and approximate usage via vm_stat on macOS or /proc/meminfo on Linux)
+    ram_total_gb = 0.0
+    ram_used_gb = 0.0
+    ram_pct = 0.0
+    try:
+        if Path("/proc/meminfo").exists():
+            info = {}
+            for line in Path("/proc/meminfo").read_text().splitlines():
+                parts = line.split()
+                if len(parts) >= 2:
+                    info[parts[0].rstrip(":")] = int(parts[1])  # kB
+            total_kb = info.get("MemTotal", 0)
+            avail_kb = info.get("MemAvailable", 0)
+            if total_kb:
+                ram_total_gb = round(total_kb / (1024 ** 2), 1)
+                ram_used_gb = round((total_kb - avail_kb) / (1024 ** 2), 1)
+                ram_pct = round(((total_kb - avail_kb) / total_kb) * 100.0, 1)
+        elif hasattr(os, "sysconf"):
+            pages = os.sysconf("SC_PHYS_PAGES")
+            page_size = os.sysconf("SC_PAGE_SIZE")
+            if pages > 0 and page_size > 0:
+                ram_total_gb = round((pages * page_size) / (1024 ** 3), 1)
+                # Try macOS vm_stat for live used memory
+                import subprocess
+                out = subprocess.check_output(["vm_stat"], text=True, timeout=2)
+                kv = {}
+                for ln in out.splitlines():
+                    if ":" in ln:
+                        k, v = ln.split(":", 1)
+                        v = v.strip().rstrip(".")
+                        if v.isdigit():
+                            kv[k.strip()] = int(v)
+                active = kv.get("Pages active", 0) + kv.get("Pages wired down", 0) + kv.get("Pages occupied by compressor", 0)
+                if active:
+                    ram_used_gb = round((active * page_size) / (1024 ** 3), 1)
+                    ram_pct = round(min(100.0, (ram_used_gb / ram_total_gb) * 100.0), 1)
+    except Exception:
+        pass
+
+    return {
+        "ts": int(time.time()),
+        "cpu_cores": cpu_cores,
+        "cpu_load_1m": round(load1, 2),
+        "cpu_pct": cpu_pct,
+        "ram_total_gb": ram_total_gb,
+        "ram_used_gb": ram_used_gb,
+        "ram_pct": ram_pct,
+        "disk_total_gb": disk_total_gb,
+        "disk_used_gb": disk_used_gb,
+        "disk_pct": disk_pct,
+    }
+
 
 def _fetch_url_text(raw_url, max_chars=6000):
     import re as _re
@@ -71,12 +191,14 @@ CHAT_HTML = """<!doctype html>
   .chip{background:#1e293b;border:1px solid #334155;color:#cbd5e1;padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer}
   .chip:hover{border-color:#38bdf8;color:#fff}
 </style>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
 <header>
   <div style="display:flex;align-items:center;gap:12px"><span class="brand">Evolve <span>AI</span></span><span id="nodeStatusPill" style="font-size:12px;padding:4px 10px;border-radius:999px;background:#451a03;border:1px solid #f59e0b;color:#fcd34d;cursor:pointer" title="Click to activate or check node status">● Node: Not Activated</span></div>
   <nav>
-    <a href="/divisions">5 Divisions</a>
+    <a href="/divisions">Node / Divisions</a>
     <a href="https://github.com/hochart/project-evolve" target="_blank">GitHub</a>
   </nav>
 </header>
@@ -897,6 +1019,1622 @@ if (_origSave) {
 })();
 </script>
 
+
+<!-- Optional Local Security Lock (Email + Password + 15-min Auto-Lock) -->
+<div id="secSetupModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.85);z-index:260;align-items:center;justify-content:center;padding:24px">
+  <div style="max-width:420px;width:100%;background:#0f172a;border:1px solid #334155;border-radius:16px;padding:24px;color:#e2e8f0">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="font-size:18px;color:#fff">🔒 Security Lock</h2>
+      <button type="button" id="secCloseBtn" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer">&times;</button>
+    </div>
+    <p id="secDesc" style="font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.5">
+      Optional: set a login email and password to lock EVOLVE AI. After 15 minutes of inactivity, you will be asked to unlock it. Stored locally on this device only.
+    </p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <input id="secEmail" type="email" placeholder="Login email" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:9px;padding:10px 12px;font-size:14px">
+      <input id="secPass" type="password" placeholder="Password" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:9px;padding:10px 12px;font-size:14px">
+      <div id="secMsg" style="font-size:12px;color:#f87171;min-height:16px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="secSaveBtn" style="flex:1;background:#2563eb;color:#fff;border:none;border-radius:9px;padding:10px;font-size:14px;font-weight:600;cursor:pointer">Enable Security Lock</button>
+        <button type="button" id="secLockNowBtn" style="display:none;background:#334155;color:#fff;border:none;border-radius:9px;padding:10px 14px;font-size:13px;cursor:pointer">Lock Now</button>
+        <button type="button" id="secDisableBtn" style="display:none;background:#7f1d1d;color:#fecaca;border:none;border-radius:9px;padding:10px 14px;font-size:13px;cursor:pointer">Disable</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="secLockScreen" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.97);z-index:300;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(8px)">
+  <div style="max-width:400px;width:100%;background:#0f172a;border:1px solid #334155;border-radius:18px;padding:28px 24px;text-align:center;color:#e2e8f0">
+    <div style="font-size:36px;margin-bottom:10px">🔒</div>
+    <h2 style="font-size:20px;color:#fff;margin-bottom:6px">EVOLVE AI is Locked</h2>
+    <p style="font-size:13px;color:#94a3b8;margin-bottom:16px">Enter your Security ID (email &amp; password) to continue.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;text-align:left">
+      <input id="unlockEmail" type="email" placeholder="Login email" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:9px;padding:10px 12px;font-size:14px">
+      <input id="unlockPass" type="password" placeholder="Password" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:9px;padding:10px 12px;font-size:14px">
+      <div id="unlockErr" style="font-size:12px;color:#f87171;min-height:16px"></div>
+      <button type="button" id="unlockBtn" style="background:#2563eb;color:#fff;border:none;border-radius:9px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const SEC_KEY = 'evolve_security_v1';
+  const LOCK_FLAG = 'evolve_security_locked';
+  const ACTIVE_KEY = 'evolve_last_activity';
+  const IDLE_MS = 15 * 60 * 1000; // 15 minutes
+
+  async function hashText(text){
+    const enc = new TextEncoder().encode(text);
+    const buf = await crypto.subtle.digest('SHA-256', enc);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function getSec(){
+    try { return JSON.parse(localStorage.getItem(SEC_KEY) || 'null'); } catch(e) { return null; }
+  }
+  function setLocked(flag){
+    localStorage.setItem(LOCK_FLAG, flag ? '1' : '0');
+    const ls = document.getElementById('secLockScreen');
+    if (ls) ls.style.display = flag ? 'flex' : 'none';
+  }
+  function touch(){
+    localStorage.setItem(ACTIVE_KEY, String(Date.now()));
+  }
+
+  // Add "🔒 Security" button in the sidebar footer (or top header if sidebar missing)
+  const footer = document.querySelector('.cs-footer') || document.querySelector('header nav') || document.querySelector('header');
+  if (footer && !document.getElementById('secOpenBtn')) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'secOpenBtn';
+    btn.className = footer.classList.contains('cs-footer') ? 'cs-btn' : '';
+    btn.textContent = '🔒 Security';
+    if (!btn.className) {
+      btn.style.cssText = 'background:transparent;border:1px solid #cbd5e1;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer;margin-left:10px;';
+    }
+    footer.insertBefore(btn, footer.firstChild);
+    btn.onclick = openSetup;
+  }
+
+  const modal = document.getElementById('secSetupModal');
+  const closeBtn = document.getElementById('secCloseBtn');
+  const emailInp = document.getElementById('secEmail');
+  const passInp = document.getElementById('secPass');
+  const msgEl = document.getElementById('secMsg');
+  const saveBtn = document.getElementById('secSaveBtn');
+  const lockNowBtn = document.getElementById('secLockNowBtn');
+  const disableBtn = document.getElementById('secDisableBtn');
+
+  function openSetup(){
+    const sec = getSec();
+    msgEl.textContent = '';
+    emailInp.value = sec ? sec.email : '';
+    passInp.value = '';
+    saveBtn.textContent = sec ? 'Update Security ID' : 'Enable Security Lock';
+    lockNowBtn.style.display = sec ? 'inline-block' : 'none';
+    disableBtn.style.display = sec ? 'inline-block' : 'none';
+    modal.style.display = 'flex';
+  }
+
+  closeBtn.onclick = () => { modal.style.display = 'none'; };
+  saveBtn.onclick = async () => {
+    const email = (emailInp.value || '').trim().toLowerCase();
+    const pass = passInp.value || '';
+    if (!email || !pass) { msgEl.textContent = 'Please enter both an email and password.'; return; }
+    const passHash = await hashText(email + ':' + pass);
+    localStorage.setItem(SEC_KEY, JSON.stringify({email, passHash, created: Date.now()}));
+    touch();
+    modal.style.display = 'none';
+    const b = document.getElementById('secOpenBtn');
+    if (b) b.textContent = '🔒 Security (On)';
+  };
+  lockNowBtn.onclick = () => { modal.style.display = 'none'; setLocked(true); };
+  disableBtn.onclick = () => {
+    if (!confirm('Disable the Security Lock on this device?')) return;
+    localStorage.removeItem(SEC_KEY);
+    localStorage.removeItem(LOCK_FLAG);
+    modal.style.display = 'none';
+    const b = document.getElementById('secOpenBtn');
+    if (b) b.textContent = '🔒 Security';
+  };
+
+  // Unlock logic
+  const unlockBtn = document.getElementById('unlockBtn');
+  const unlockEmail = document.getElementById('unlockEmail');
+  const unlockPass = document.getElementById('unlockPass');
+  const unlockErr = document.getElementById('unlockErr');
+  unlockBtn.onclick = async () => {
+    const sec = getSec();
+    if (!sec) { setLocked(false); return; }
+    const email = (unlockEmail.value || '').trim().toLowerCase();
+    const pass = unlockPass.value || '';
+    const candidate = await hashText(email + ':' + pass);
+    if (email === sec.email && candidate === sec.passHash) {
+      unlockErr.textContent = '';
+      unlockPass.value = '';
+      touch();
+      setLocked(false);
+    } else {
+      unlockErr.textContent = 'Incorrect email or password.';
+    }
+  };
+  unlockPass.addEventListener('keydown', (e) => { if (e.key === 'Enter') unlockBtn.click(); });
+
+  // Track user activity & enforce 15-minute auto-lock
+  ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(ev => {
+    window.addEventListener(ev, () => {
+      if (localStorage.getItem(LOCK_FLAG) !== '1') touch();
+    }, {passive: true});
+  });
+
+  if (getSec()) {
+    const b = document.getElementById('secOpenBtn');
+    if (b) b.textContent = '🔒 Security (On)';
+    const last = Number(localStorage.getItem(ACTIVE_KEY) || 0);
+    if (localStorage.getItem(LOCK_FLAG) === '1' || (last && (Date.now() - last) > IDLE_MS)) {
+      setLocked(true);
+    } else {
+      touch();
+    }
+  }
+
+  setInterval(() => {
+    const sec = getSec();
+    if (!sec) return;
+    const last = Number(localStorage.getItem(ACTIVE_KEY) || 0);
+    if (last && (Date.now() - last) > IDLE_MS) setLocked(true);
+  }, 30000);
+})();
+</script>
+
+
+<!-- Code / Agent Mode Toggle & Apply Button -->
+<script>
+(function(){
+  const KEY = 'evolve_code_mode';
+  const row = document.querySelector('#chatForm .row') || document.querySelector('#chatForm div');
+  if (row && !document.getElementById('codeModeBtn')) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'codeModeBtn';
+    btn.style.cssText = 'border:1px solid #cbd5e1;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:inherit;margin-left:6px;';
+    function sync(){
+      const on = localStorage.getItem(KEY) === '1';
+      btn.textContent = on ? '⚡ Code Mode: ON' : '⚡ Code Mode';
+      btn.style.borderColor = on ? '#2563eb' : '#64748b';
+      btn.style.background = on ? '#2563eb22' : 'transparent';
+    }
+    btn.onclick = () => {
+      localStorage.setItem(KEY, localStorage.getItem(KEY) === '1' ? '0' : '1');
+      sync();
+    };
+    sync();
+    row.insertBefore(btn, row.lastElementChild);
+  }
+
+  // Intercept assistant replies containing ```python blocks when Code Mode is ON
+  // and attach a one-click "Apply & Run pytest" button.
+  const msgs = document.getElementById('messages');
+  if (!msgs) return;
+
+  const obs = new MutationObserver(() => {
+    if (localStorage.getItem(KEY) !== '1') return;
+    msgs.querySelectorAll('.bot').forEach(card => {
+      if (card.dataset.agentEnhanced) return;
+      const text = card.textContent || '';
+      const m = text.match(/```(?:python|py)\s+([\s\S]*?)```/i);
+      if (!m) return;
+      card.dataset.agentEnhanced = '1';
+
+      const code = m[1].trim();
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px dashed #64748b55;display:flex;flex-direction:column;gap:8px;';
+
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
+
+      const nameInp = document.createElement('input');
+      nameInp.type = 'text';
+      nameInp.value = 'helper.py';
+      nameInp.placeholder = 'filename.py';
+      nameInp.style.cssText = 'background:transparent;border:1px solid #64748b;border-radius:7px;padding:4px 8px;font-size:12px;color:inherit;width:150px;';
+
+      const runBtn = document.createElement('button');
+      runBtn.type = 'button';
+      runBtn.textContent = '▶ Save to Workspace & Run pytest';
+      runBtn.style.cssText = 'background:#2563eb;color:#fff;border:none;border-radius:7px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;';
+
+      const outEl = document.createElement('pre');
+      outEl.style.cssText = 'display:none;margin:0;padding:10px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:11.5px;overflow-x:auto;white-space:pre-wrap;';
+
+      runBtn.onclick = async () => {
+        runBtn.disabled = true;
+        runBtn.textContent = 'Running...';
+        outEl.style.display = 'block';
+        outEl.textContent = 'Writing file & running pytest...';
+        try {
+          const r = await fetch('/api/agent/apply', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({files: [{path: nameInp.value.trim() || 'helper.py', content: code}], run_pytest: true})
+          });
+          const d = await r.json();
+          if (d.error) {
+            outEl.textContent = 'Error: ' + d.error;
+          } else {
+            const status = d.passed === true ? '✅ PASS' : (d.passed === false ? '❌ FAIL' : 'ℹ️ Saved');
+            outEl.textContent = `${status} — Saved: ${d.written.join(', ')}\nWorkspace: ${d.workspace}\n\n${d.test_output || '(no tests found yet)'}`;
+          }
+        } catch(e) {
+          outEl.textContent = 'Request failed: ' + e;
+        }
+        runBtn.disabled = false;
+        runBtn.textContent = '▶ Save to Workspace & Run pytest';
+      };
+
+      bar.appendChild(nameInp);
+      bar.appendChild(runBtn);
+      wrap.appendChild(bar);
+      wrap.appendChild(outEl);
+      card.appendChild(wrap);
+    });
+  });
+  obs.observe(msgs, {childList: true, subtree: true});
+})();
+</script>
+
+
+<!-- Claude-style Top Bar Chat/Code Switch + Lucide Icons Only -->
+<style>
+  .mode-switch {
+    display: inline-flex;
+    align-items: center;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 2px;
+    gap: 2px;
+    margin-left: 12px;
+  }
+  body.theme-light .mode-switch {
+    background: #e2e8f0;
+    border-color: #cbd5e1;
+  }
+  .mode-switch button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 28px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+  }
+  body.theme-light .mode-switch button { color: #64748b; }
+  .mode-switch button.active {
+    background: #0f172a;
+    color: #ffffff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  }
+  body.theme-light .mode-switch button.active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(15,23,42,.12);
+  }
+  .lucide { width: 16px; height: 16px; stroke-width: 1.9; flex-shrink: 0; }
+  /* Hide the old composer Code Mode button since it now lives in the top bar */
+  #codeModeBtn { display: none !important; }
+</style>
+
+<script>
+(function(){
+  const CODE_KEY = 'evolve_code_mode';
+
+  function refreshIcons(){
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  // 1. Insert Claude-style Chat | Code segmented switch into the top header
+  const header = document.querySelector('header');
+  if (header && !document.getElementById('topModeSwitch')) {
+    const sw = document.createElement('div');
+    sw.id = 'topModeSwitch';
+    sw.className = 'mode-switch';
+    sw.innerHTML = `
+      <button type="button" id="swChatBtn" title="Chat mode"><i data-lucide="message-square"></i></button>
+      <button type="button" id="swCodeBtn" title="Code / Agent mode"><i data-lucide="code-2"></i></button>
+    `;
+    const brandArea = header.firstElementChild;
+    if (brandArea && brandArea.nextSibling) {
+      header.insertBefore(sw, brandArea.nextSibling);
+    } else {
+      header.appendChild(sw);
+    }
+
+    const swChat = document.getElementById('swChatBtn');
+    const swCode = document.getElementById('swCodeBtn');
+    function syncSwitch(){
+      const isCode = localStorage.getItem(CODE_KEY) === '1';
+      swChat.classList.toggle('active', !isCode);
+      swCode.classList.toggle('active', isCode);
+    }
+    swChat.onclick = () => { localStorage.setItem(CODE_KEY, '0'); syncSwitch(); };
+    swCode.onclick = () => { localStorage.setItem(CODE_KEY, '1'); syncSwitch(); };
+    syncSwitch();
+  }
+
+  // 2. Replace emoji characters across sidebar & header buttons with Lucide icons
+  function swapIcon(id, iconName, label){
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = `<i data-lucide="${iconName}"></i>` + (label ? ` <span>${label}</span>` : '');
+    el.style.display = 'inline-flex';
+    el.style.alignItems = 'center';
+    el.style.gap = '7px';
+  }
+
+  swapIcon('csCollapseBtn', 'panel-left', '');
+  swapIcon('csReopenBtn', 'panel-left', '');
+  swapIcon('csNewBtn', 'plus', 'New chat');
+  swapIcon('csConnectBtn', 'zap', 'Connect Your AI');
+  swapIcon('secOpenBtn', 'lock', localStorage.getItem('evolve_security_v1') ? 'Security (On)' : 'Security');
+
+  // Theme toggle icon sync (moon / sun)
+  const themeBtn = document.getElementById('themeToggleBtn');
+  if (themeBtn) {
+    function syncThemeIcon(){
+      const isLight = document.body.classList.contains('theme-light');
+      themeBtn.innerHTML = `<i data-lucide="${isLight ? 'moon' : 'sun'}"></i>`;
+      themeBtn.style.display = 'inline-flex';
+      themeBtn.style.alignItems = 'center';
+      themeBtn.style.justifyContent = 'center';
+      refreshIcons();
+    }
+    themeBtn.addEventListener('click', () => setTimeout(syncThemeIcon, 10));
+    syncThemeIcon();
+  }
+
+  // Sidebar links (5 Divisions / GitHub)
+  document.querySelectorAll('.cs-footer a').forEach(a => {
+    const href = a.getAttribute('href') || '';
+    if (href.includes('/divisions')) {
+      a.innerHTML = '<i data-lucide="layout-dashboard"></i> <span>Node / Divisions</span>';
+    } else if (href.includes('github.com')) {
+      a.innerHTML = '<i data-lucide="github"></i> <span>GitHub</span>';
+    }
+  });
+
+  // Render icons now and again shortly after deferred DOM scripts finish
+  
+  // Add Lucide GitHub icon in front of every GitHub link (header nav + sidebar)
+  document.querySelectorAll('a[href*="github.com"]').forEach(a => {
+    if (a.textContent.trim() === 'GitHub' || a.getAttribute('data-gh-icon') !== '1') {
+      a.setAttribute('data-gh-icon', '1');
+      a.innerHTML = '<i data-lucide="github"></i> <span>GitHub</span>';
+      a.style.display = 'inline-flex';
+      a.style.alignItems = 'center';
+      a.style.gap = '6px';
+      a.style.verticalAlign = 'middle';
+    }
+  });
+
+  refreshIcons();
+  setTimeout(refreshIcons, 250);
+  setTimeout(refreshIcons, 800);
+})();
+</script>
+
+
+<!-- Code Mode Live Preview Side Panel (Artifacts-style) -->
+<style>
+  #artifactPanel {
+    display: none;
+    width: 46%;
+    min-width: 360px;
+    max-width: 760px;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    background: #0f172a;
+    border-left: 1px solid #1e293b;
+    flex-direction: column;
+    z-index: 55;
+  }
+  body.theme-light #artifactPanel {
+    background: #ffffff;
+    border-left-color: #e2e8f0;
+  }
+  #artifactHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #1e293b;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  body.theme-light #artifactHeader {
+    border-bottom-color: #e2e8f0;
+    color: #0f172a;
+  }
+  #artifactBody {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  #artifactFrame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #ffffff;
+  }
+  #artifactCode {
+    display: none;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 14px;
+    overflow: auto;
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  .art-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: transparent;
+    border: 1px solid #334155;
+    color: #cbd5e1;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  body.theme-light .art-btn {
+    border-color: #cbd5e1;
+    color: #334155;
+  }
+  .art-btn:hover, .art-btn.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+</style>
+
+<script>
+(function(){
+  if (document.getElementById('artifactPanel')) return;
+
+  const panel = document.createElement('aside');
+  panel.id = 'artifactPanel';
+  panel.innerHTML = `
+    <div id="artifactHeader">
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" id="artTabPreview" class="art-btn active" title="Live Preview">
+          <i data-lucide="eye"></i><span>Preview</span>
+        </button>
+        <button type="button" id="artTabCode" class="art-btn" title="View Source Code">
+          <i data-lucide="code-2"></i><span>Code</span>
+        </button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" id="artRefreshBtn" class="art-btn" title="Refresh preview">
+          <i data-lucide="refresh-cw"></i>
+        </button>
+        <button type="button" id="artDownloadBtn" class="art-btn" title="Download HTML">
+          <i data-lucide="download"></i>
+        </button>
+        <button type="button" id="artCloseBtn" class="art-btn" title="Close preview">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+    </div>
+    <div id="artifactBody">
+      <iframe id="artifactFrame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+      <pre id="artifactCode"></pre>
+    </div>
+  `;
+
+  document.body.appendChild(panel);
+
+  const frame = document.getElementById('artifactFrame');
+  const codeEl = document.getElementById('artifactCode');
+  const tabPrev = document.getElementById('artTabPreview');
+  const tabCode = document.getElementById('artTabCode');
+  let currentHtml = '';
+
+  function showTab(mode){
+    const isPrev = mode === 'preview';
+    frame.style.display = isPrev ? 'block' : 'none';
+    codeEl.style.display = isPrev ? 'none' : 'block';
+    tabPrev.classList.toggle('active', isPrev);
+    tabCode.classList.toggle('active', !isPrev);
+  }
+
+  window.openEvolvePreview = function(htmlCode){
+    currentHtml = htmlCode;
+    frame.srcdoc = htmlCode;
+    codeEl.textContent = htmlCode;
+    panel.style.display = 'flex';
+    showTab('preview');
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  };
+
+  tabPrev.onclick = () => showTab('preview');
+  tabCode.onclick = () => showTab('code');
+  document.getElementById('artRefreshBtn').onclick = () => { if (currentHtml) frame.srcdoc = currentHtml; };
+  document.getElementById('artCloseBtn').onclick = () => { panel.style.display = 'none'; };
+  document.getElementById('artDownloadBtn').onclick = () => {
+    if (!currentHtml) return;
+    const blob = new Blob([currentHtml], {type: 'text/html'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'evolve-app.html';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Auto-open the Live Preview panel whenever Code Mode is ON and a reply contains HTML
+  const msgs = document.getElementById('messages');
+  if (msgs) {
+    new MutationObserver(() => {
+      if (localStorage.getItem('evolve_code_mode') !== '1') return;
+      const bots = msgs.querySelectorAll('.bot');
+      const last = bots[bots.length - 1];
+      if (!last || last.dataset.previewChecked) return;
+      const txt = last.textContent || '';
+      const m = txt.match(/```(?:html|htm)\s+([\s\S]*?)```/i);
+      if (m && m[1].trim().length > 20) {
+        last.dataset.previewChecked = '1';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'art-btn';
+        btn.style.marginTop = '8px';
+        btn.innerHTML = '<i data-lucide="eye"></i><span>Open Live Preview</span>';
+        btn.onclick = () => window.openEvolvePreview(m[1].trim());
+        last.appendChild(btn);
+        window.openEvolvePreview(m[1].trim());
+      }
+    }).observe(msgs, {childList: true, subtree: true});
+  }
+
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+})();
+</script>
+
+
+
+<!-- Default to Chat Mode + Smooth Slide-Open Preview Panel -->
+<style>
+  #artifactPanel {
+    display: flex !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 760px;
+    border-left-width: 0 !important;
+    overflow: hidden;
+    transition: width .28s ease, min-width .28s ease, border-left-width .28s ease;
+  }
+  #artifactPanel.open {
+    width: 46% !important;
+    min-width: 360px !important;
+    border-left-width: 1px !important;
+  }
+</style>
+<script>
+(function(){
+  const CODE_KEY = 'evolve_code_mode';
+  const panel = document.getElementById('artifactPanel');
+  const frame = document.getElementById('artifactFrame');
+  const swChat = document.getElementById('swChatBtn');
+  const swCode = document.getElementById('swCodeBtn');
+  const closeBtn = document.getElementById('artCloseBtn');
+
+  function showEmptyPreview(){
+    if (!frame) return;
+    if (!frame.srcdoc || !frame.srcdoc.trim()) {
+      frame.srcdoc = '<!doctype html><html><body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc;color:#475569;text-align:center;padding:24px"><div><div style="font-size:32px;margin-bottom:8px">&lt;/&gt;</div><h3 style="margin:0 0 6px;color:#0f172a">Live Preview Ready</h3><p style="margin:0;font-size:14px">Ask Evolve AI to build a website, app, or component in HTML/CSS/JS and it will render live right here.</p></div><' + '/body></html>';
+    }
+  }
+
+  function setMode(mode){
+    const isCode = (mode === 'code');
+    localStorage.setItem(CODE_KEY, isCode ? '1' : '0');
+    if (swChat) swChat.classList.toggle('active', !isCode);
+    if (swCode) swCode.classList.toggle('active', isCode);
+    if (panel) {
+      panel.classList.toggle('open', isCode);
+      if (isCode) showEmptyPreview();
+    }
+  }
+
+  setMode('chat');
+  if (swChat) swChat.addEventListener('click', () => setMode('chat'));
+  if (swCode) swCode.addEventListener('click', () => setMode('code'));
+  if (closeBtn) closeBtn.addEventListener('click', () => setMode('chat'));
+})();
+</script>
+
+
+<!-- 25% Preview Panel + Clean Single-Line Header -->
+<style>
+  #artifactPanel.open {
+    width: 25% !important;
+    min-width: 280px !important;
+    max-width: 420px !important;
+    border-left-width: 1px !important;
+  }
+  header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+    padding: 10px 14px !important;
+    overflow-x: auto !important;
+  }
+  header > *,
+  header nav,
+  header nav a,
+  header .brand,
+  #nodeStatusPill,
+  #topModeSwitch,
+  #themeToggleBtn,
+  #csReopenBtn {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  header nav {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+  header nav a {
+    font-size: 13px !important;
+    margin-left: 0 !important;
+  }
+  #nodeStatusPill {
+    font-size: 11px !important;
+    padding: 3px 8px !important;
+  }
+  #topModeSwitch {
+    margin-left: 6px !important;
+  }
+</style>
+
+
+<!-- Draggable Resizer for Live Preview Panel -->
+<style>
+  #artifactResizer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: col-resize;
+    z-index: 65;
+    background: transparent;
+    transition: background .15s ease;
+  }
+  #artifactResizer:hover,
+  #artifactResizer.dragging {
+    background: #38bdf8;
+  }
+  #artifactPanel.dragging {
+    transition: none !important;
+    max-width: 85vw !important;
+  }
+  #artifactPanel.dragging #artifactFrame {
+    pointer-events: none;
+  }
+  #artWidthBadge {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    background: #0f172a;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    z-index: 70;
+    pointer-events: none;
+  }
+</style>
+<script>
+(function(){
+  const panel = document.getElementById('artifactPanel');
+  if (!panel || document.getElementById('artifactResizer')) return;
+
+  panel.style.position = 'sticky';
+
+  const handle = document.createElement('div');
+  handle.id = 'artifactResizer';
+  handle.title = 'Drag left or right to resize Live Preview';
+
+  const badge = document.createElement('div');
+  badge.id = 'artWidthBadge';
+
+  panel.appendChild(handle);
+  panel.appendChild(badge);
+
+  let isDragging = false;
+
+  handle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    isDragging = true;
+    handle.classList.add('dragging');
+    panel.classList.add('dragging');
+    badge.style.display = 'block';
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    const minW = 280;
+    const maxW = Math.floor(window.innerWidth * 0.78);
+    const nextW = Math.max(minW, Math.min(maxW, window.innerWidth - e.clientX));
+    panel.style.setProperty('width', nextW + 'px', 'important');
+    panel.style.setProperty('min-width', nextW + 'px', 'important');
+    panel.style.setProperty('max-width', maxW + 'px', 'important');
+
+    const label = nextW <= 430 ? 'Mobile' : (nextW <= 820 ? 'Tablet' : 'Desktop');
+    badge.textContent = `${nextW}px • ${label}`;
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!isDragging) return;
+    isDragging = false;
+    handle.classList.remove('dragging');
+    panel.classList.remove('dragging');
+    badge.style.display = 'none';
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  });
+
+  // Reset inline width when closing back to Chat mode so it collapses smoothly
+  const swChat = document.getElementById('swChatBtn');
+  const closeBtn = document.getElementById('artCloseBtn');
+  const resetWidth = () => {
+    panel.style.removeProperty('width');
+    panel.style.removeProperty('min-width');
+    panel.style.removeProperty('max-width');
+  };
+  if (swChat) swChat.addEventListener('click', resetWidth);
+  if (closeBtn) closeBtn.addEventListener('click', resetWidth);
+})();
+</script>
+
+
+<!-- Strip Raw Markdown Asterisks in Chat -->
+<script>
+(function(){
+  const msgs = document.getElementById('messages');
+  if (!msgs) return;
+  function cleanStars(el){
+    el.querySelectorAll('.bot').forEach(card => {
+      // Only touch text nodes outside <pre>/<code> so code stays untouched
+      const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (parent && (parent.tagName === 'CODE' || parent.tagName === 'PRE')) continue;
+        if (node.nodeValue && (node.nodeValue.includes('**') || node.nodeValue.includes('__'))) {
+          node.nodeValue = node.nodeValue.replace(/\*\*/g, '').replace(/__/g, '');
+        }
+      }
+    });
+  }
+  new MutationObserver(() => cleanStars(msgs)).observe(msgs, {childList: true, subtree: true});
+  cleanStars(msgs);
+})();
+</script>
+
+
+<!-- Force Immediate Visual Build in Code Mode -->
+<script>
+(function(){
+  const _origFetch = window.fetch;
+  window.fetch = function(input, init){
+    const url = (typeof input === 'string') ? input : (input && input.url) || '';
+    if (url.includes('/api/chat') && init && init.body && localStorage.getItem('evolve_code_mode') === '1') {
+      try {
+        const body = JSON.parse(init.body);
+        if (Array.isArray(body.messages) && body.messages.length) {
+          const last = body.messages[body.messages.length - 1];
+          if (last && last.role === 'user' && !String(last.content || '').includes('[VISUAL BUILD MODE]')) {
+            // Send a clean hidden directive so 7B local models skip outlines and output HTML immediately
+            body.messages = [
+              {
+                role: 'system',
+                content:
+                  'You are a visual UI builder. Output a complete, modern, responsive single-file HTML/CSS/JS page ' +
+                  'wrapped inside ```html ... ``` RIGHT NOW using realistic placeholder copy, clean styling, ' +
+                  'and attractive colors. Do NOT write a text outline, do NOT ask questions first. ' +
+                  'After the closing ``` write at most ONE short plain-English sentence.'
+              },
+              ...body.messages
+            ];
+            init = Object.assign({}, init, { body: JSON.stringify(body) });
+          }
+        }
+        // Show "Building..." shimmer in the right-side Preview panel immediately
+        const frame = document.getElementById('artifactFrame');
+        const panel = document.getElementById('artifactPanel');
+        if (panel) panel.classList.add('open');
+        if (frame) {
+          frame.srcdoc = '<!doctype html><html><body style="font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc;color:#334155"><div style="width:28px;height:28px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:s .8s linear infinite;margin-bottom:12px"></div><div style="font-size:14px;font-weight:600">Building your live preview...</div><style>@keyframes s{to{transform:rotate(360deg)}}</style><' + '/body></html>';
+        }
+      } catch(e) {}
+    }
+    return _origFetch.call(this, input, init);
+  };
+})();
+</script>
+
+
+<!-- Replit-style Clean Chat (No Raw Code) + Immediate Live Preview -->
+<script>
+(function(){
+  const msgs = document.getElementById('messages');
+  const panel = document.getElementById('artifactPanel');
+  const frame = document.getElementById('artifactFrame');
+  const codeEl = document.getElementById('artifactCode');
+  if (!msgs || !panel || !frame) return;
+
+  function showPreview(htmlCode){
+    frame.srcdoc = htmlCode;
+    if (codeEl) codeEl.textContent = htmlCode;
+    panel.classList.add('open');
+    const swChat = document.getElementById('swChatBtn');
+    const swCode = document.getElementById('swCodeBtn');
+    if (swChat) swChat.classList.remove('active');
+    if (swCode) swCode.classList.add('active');
+    localStorage.setItem('evolve_code_mode', '1');
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  function stripCodeFromBubble(card){
+    if (!card || card.dataset.codeStripped === '1') return;
+    const raw = card.innerText || card.textContent || '';
+
+    // Match either a fenced ```html ... ``` block OR a raw <!DOCTYPE html> ... </html> block
+    const m =
+      raw.match(/```(?:html|htm)?\s*([\s\S]*?(?:<!doctype\s+html|<html[\s>])[\s\S]*?)```/i) ||
+      raw.match(/((?:<!doctype\s+html|<html[\s>])[\s\S]*?<\/html>)/i);
+
+    if (!m) return;
+    const htmlCode = m[1].trim();
+    if (htmlCode.length < 30) return;
+
+    card.dataset.codeStripped = '1';
+
+    const metaEl = card.querySelector('.meta');
+    const metaText = metaEl ? metaEl.textContent : '';
+
+    // Keep only the friendly human text outside the HTML block
+    let cleanText = raw.replace(m[0], '').trim();
+    if (metaText) cleanText = cleanText.replace(metaText, '').trim();
+    cleanText = cleanText
+      .replace(/```(?:html|htm)?/gi, '')
+      .replace(/\*\*/g, '')
+      .trim();
+
+    card.innerHTML = '';
+
+    const textDiv = document.createElement('div');
+    textDiv.style.cssText = 'white-space:pre-wrap;line-height:1.55;';
+    textDiv.textContent = cleanText || 'I built your website and loaded it in the Live Preview panel on the right.';
+    card.appendChild(textDiv);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'art-btn active';
+    btn.style.cssText = 'margin-top:10px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;';
+    btn.innerHTML = '<i data-lucide="eye"></i><span>View Live Preview</span>';
+    btn.onclick = () => showPreview(htmlCode);
+    card.appendChild(btn);
+
+    if (metaText) {
+      const mDiv = document.createElement('div');
+      mDiv.className = 'meta';
+      mDiv.textContent = metaText;
+      card.appendChild(mDiv);
+    }
+
+    showPreview(htmlCode);
+  }
+
+  function scanAll(){
+    msgs.querySelectorAll('.bot').forEach(stripCodeFromBubble);
+  }
+
+  new MutationObserver(scanAll).observe(msgs, {childList: true, subtree: true, characterData: true});
+  scanAll();
+})();
+</script>
+
+
+<!-- Universal File Attachment (Image, Video, PDF, Text) -->
+<style>
+  #attachChipBar {
+    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 2px 8px;
+  }
+  .att-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11.5px;
+    font-weight: 500;
+    max-width: 240px;
+  }
+  .att-chip img {
+    width: 18px;
+    height: 18px;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+  .att-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .att-chip button {
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1;
+  }
+  #uniAttachBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: 1px solid #cbd5e1;
+    color: inherit;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-left: 6px;
+    white-space: nowrap;
+  }
+  #uniAttachBtn:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+  }
+</style>
+<script>
+(function(){
+  const form = document.getElementById('chatForm');
+  const composer = document.querySelector('.composer') || form;
+  const row = document.querySelector('#chatForm .row') || document.querySelector('#chatForm > div:last-of-type');
+  const promptEl = document.getElementById('prompt') || document.querySelector('#chatForm textarea');
+  if (!form || !row || !promptEl || document.getElementById('uniAttachBtn')) return;
+
+  // Chip bar right above the textarea
+  const chipBar = document.createElement('div');
+  chipBar.id = 'attachChipBar';
+  if (composer && composer.firstChild) {
+    composer.insertBefore(chipBar, composer.firstChild);
+  }
+
+  // Hidden multi-file input for Image, Video, PDF, Text
+  const fileInp = document.createElement('input');
+  fileInp.type = 'file';
+  fileInp.id = 'uniFileInput';
+  fileInp.multiple = true;
+  fileInp.accept = 'image/*,video/*,application/pdf,.pdf,.txt,.md,.csv,.json,.py,.js,.html,.css,.xml,.yaml,.yml';
+  fileInp.style.display = 'none';
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'uniAttachBtn';
+  btn.title = 'Attach Image, Video, PDF, or Text file';
+  btn.innerHTML = '<i data-lucide="paperclip"></i><span>Attach</span>';
+
+  btn.onclick = () => fileInp.click();
+  row.appendChild(fileInp);
+  row.insertBefore(btn, row.lastElementChild);
+
+  const attachments = [];
+
+  function renderChips(){
+    chipBar.innerHTML = '';
+    if (!attachments.length) {
+      chipBar.style.display = 'none';
+      return;
+    }
+    chipBar.style.display = 'flex';
+    attachments.forEach((att, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'att-chip';
+      if (att.thumb) {
+        const img = document.createElement('img');
+        img.src = att.thumb;
+        chip.appendChild(img);
+      }
+      const lbl = document.createElement('span');
+      lbl.textContent = att.label;
+      chip.appendChild(lbl);
+
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.textContent = '×';
+      rm.title = 'Remove file';
+      rm.onclick = () => { attachments.splice(idx, 1); renderChips(); };
+      chip.appendChild(rm);
+
+      chipBar.appendChild(chip);
+    });
+  }
+
+  async function readPdf(file){
+    if (!window.pdfjsLib) throw new Error('PDF.js not loaded yet');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const buf = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({data: buf}).promise;
+    const maxPages = Math.min(pdf.numPages, 15);
+    let out = '';
+    for (let i = 1; i <= maxPages; i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      out += '\n' + tc.items.map(it => it.str).join(' ');
+    }
+    return { text: out.replace(/\s+/g, ' ').trim().slice(0, 12000), pages: maxPages };
+  }
+
+  function readVideoMeta(file){
+    return new Promise((resolve) => {
+      const v = document.createElement('video');
+      v.preload = 'metadata';
+      const url = URL.createObjectURL(file);
+      v.onloadedmetadata = () => {
+        URL.revokeObjectURL(url);
+        resolve(`${Math.round(v.duration || 0)}s • ${v.videoWidth}x${v.videoHeight}`);
+      };
+      v.onerror = () => { URL.revokeObjectURL(url); resolve('video file'); };
+      v.src = url;
+    });
+  }
+
+  fileInp.onchange = async () => {
+    const files = Array.from(fileInp.files || []);
+    for (const f of files) {
+      const kb = Math.max(1, Math.round(f.size / 1024));
+      try {
+        if (f.type.startsWith('image/')) {
+          const dataUrl = await new Promise((res) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.readAsDataURL(f);
+          });
+          attachments.push({
+            kind: 'image',
+            name: f.name,
+            label: f.name,
+            thumb: dataUrl,
+            context: `[Attached Image: ${f.name} (${kb} KB, ${f.type})]`
+          });
+        } else if (f.type.startsWith('video/')) {
+          const meta = await readVideoMeta(f);
+          attachments.push({
+            kind: 'video',
+            name: f.name,
+            label: `${f.name} (${meta})`,
+            context: `[Attached Video: ${f.name} (${kb} KB, ${meta}, ${f.type})]`
+          });
+        } else if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
+          const { text, pages } = await readPdf(f);
+          attachments.push({
+            kind: 'pdf',
+            name: f.name,
+            label: `${f.name} (${pages}p)`,
+            context: `[Attached PDF: ${f.name} (${pages} pages)]\n${text}`
+          });
+        } else {
+          const txt = (await f.text()).slice(0, 12000);
+          attachments.push({
+            kind: 'text',
+            name: f.name,
+            label: f.name,
+            context: `[Attached File: ${f.name}]\n${txt}`
+          });
+        }
+      } catch (err) {
+        attachments.push({
+          kind: 'error',
+          name: f.name,
+          label: `${f.name} (read error)`,
+          context: `[Could not read attached file: ${f.name}]`
+        });
+      }
+      renderChips();
+    }
+    fileInp.value = '';
+  };
+
+  // Prepend all attached contexts right before the message is sent
+  form.addEventListener('submit', () => {
+    if (!attachments.length) return;
+    const prefix = attachments.map(a => a.context).join('\n\n') + '\n\n[User Request]\n';
+    promptEl.value = prefix + (promptEl.value || 'Please review the attached file(s).');
+    attachments.length = 0;
+    renderChips();
+  }, true);
+
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+})();
+</script>
+
+
+<!-- Claude-Style Pill Composer + Plus Attach Button -->
+<style>
+  #claudePillWrap {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #claudePill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 6px 10px 6px 12px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  #claudePill:focus-within {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  body:not(.theme-light) #claudePill {
+    background: #0f172a;
+    border-color: #334155;
+  }
+  #claudePlusBtn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  #claudePlusBtn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+  body:not(.theme-light) #claudePlusBtn { color: #cbd5e1; }
+  body:not(.theme-light) #claudePlusBtn:hover { background: #1e293b; color: #fff; }
+  #claudePill textarea {
+    flex: 1;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    resize: none;
+    min-height: 24px !important;
+    max-height: 120px;
+    padding: 4px 2px !important;
+    margin: 0 !important;
+    font-size: 14px;
+    line-height: 1.4;
+    color: inherit;
+  }
+  #claudePillSend {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: #2563eb;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  #claudePillSend:hover { background: #1d4ed8; }
+  #claudeMetaRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    font-size: 11.5px;
+    color: #64748b;
+  }
+  #claudeMetaRow select {
+    border: none !important;
+    background: transparent !important;
+    color: #475569 !important;
+    font-size: 11.5px !important;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    padding: 2px 4px;
+  }
+  body:not(.theme-light) #claudeMetaRow select { color: #cbd5e1 !important; }
+  #uniAttachBtn { display: none !important; }
+</style>
+<script>
+(function(){
+  const promptEl = document.querySelector('textarea');
+  const modelSel = document.querySelector('select');
+  const sendBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Send');
+  if (!promptEl || !sendBtn || document.getElementById('claudePill')) return;
+
+  const origComposer = promptEl.parentElement;
+  const origRow = (modelSel && modelSel.parentElement) || sendBtn.parentElement;
+
+  const wrap = document.createElement('div');
+  wrap.id = 'claudePillWrap';
+
+  const chipBar = document.getElementById('attachChipBar');
+  if (chipBar) wrap.appendChild(chipBar);
+
+  const pill = document.createElement('div');
+  pill.id = 'claudePill';
+
+  // Left "+" button wired to existing hidden file input (#uniFileInput)
+  const plusBtn = document.createElement('button');
+  plusBtn.type = 'button';
+  plusBtn.id = 'claudePlusBtn';
+  plusBtn.title = 'Attach Image, Video, PDF, or Text file';
+  plusBtn.innerHTML = '<i data-lucide="plus"></i>';
+  plusBtn.onclick = () => {
+    const inp = document.getElementById('uniFileInput');
+    if (inp) inp.click();
+  };
+
+  // Move textarea into the pill
+  promptEl.placeholder = 'Reply';
+  promptEl.rows = 1;
+
+  // Right circular Send icon button that triggers the real Send button
+  const sendIconBtn = document.createElement('button');
+  sendIconBtn.type = 'button';
+  sendIconBtn.id = 'claudePillSend';
+  sendIconBtn.title = 'Send';
+  sendIconBtn.innerHTML = '<i data-lucide="arrow-up"></i>';
+  sendIconBtn.onclick = () => sendBtn.click();
+
+  pill.appendChild(plusBtn);
+  pill.appendChild(promptEl);
+  pill.appendChild(sendIconBtn);
+  wrap.appendChild(pill);
+
+  // Subtle bottom row: disclaimer on left, model selector on right (matching Claude)
+  const meta = document.createElement('div');
+  meta.id = 'claudeMetaRow';
+  const note = document.createElement('span');
+  note.textContent = 'Evolve AI is local-first and can make mistakes.';
+  meta.appendChild(note);
+  if (modelSel) meta.appendChild(modelSel);
+  wrap.appendChild(meta);
+
+  // Replace the old boxy composer with the Claude pill
+  if (origComposer && origComposer.parentElement) {
+    origComposer.parentElement.insertBefore(wrap, origComposer);
+    origComposer.style.display = 'none';
+  }
+  if (origRow && origRow !== origComposer) {
+    origRow.style.display = 'none';
+  }
+
+  // Auto-grow textarea height smoothly while typing
+  promptEl.addEventListener('input', () => {
+    promptEl.style.height = 'auto';
+    promptEl.style.height = Math.min(120, promptEl.scrollHeight) + 'px';
+  });
+
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+})();
+</script>
+
+
+
+
+
+<!-- Claude-Style + Popover Menu -->
+<style>
+  #claudePill { position: relative !important; }
+  #evolveAttachMenu {
+    display: none;
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 10px);
+    width: 225px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+    padding: 6px;
+    z-index: 99999;
+    flex-direction: column;
+    gap: 2px;
+  }
+  body:not(.theme-light) #evolveAttachMenu {
+    background: #0f172a;
+    border-color: #334155;
+  }
+  #evolveAttachMenu.show {
+    display: flex !important;
+  }
+  .ea-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+  }
+  body:not(.theme-light) .ea-item { color: #e2e8f0; }
+  .ea-item:hover { background: #f1f5f9; }
+  body:not(.theme-light) .ea-item:hover { background: #1e293b; }
+  .ea-left { display: inline-flex; align-items: center; gap: 8px; }
+  .ea-kbd { font-size: 11px; color: #64748b; }
+  .ea-sep { height: 1px; background: #e2e8f0; margin: 4px 6px; }
+</style>
+<script>
+window.addEventListener('load', function(){
+  const pill = document.getElementById('claudePill');
+  const plusBtn = document.getElementById('claudePlusBtn');
+  if (!pill || !plusBtn) return;
+
+  let fileInp = document.getElementById('uniFileInput');
+  if (!fileInp) {
+    fileInp = document.createElement('input');
+    fileInp.type = 'file';
+    fileInp.id = 'uniFileInput';
+    fileInp.multiple = true;
+    fileInp.accept = 'image/*,video/*,application/pdf,.pdf,.txt,.md,.csv,.json,.py,.js,.html,.css';
+    fileInp.style.display = 'none';
+    document.body.appendChild(fileInp);
+  }
+  let folderInp = document.getElementById('uniFolderInput');
+  if (!folderInp) {
+    folderInp = document.createElement('input');
+    folderInp.type = 'file';
+    folderInp.id = 'uniFolderInput';
+    folderInp.setAttribute('webkitdirectory', '');
+    folderInp.multiple = true;
+    folderInp.style.display = 'none';
+    document.body.appendChild(folderInp);
+  }
+
+  const old = document.getElementById('evolveAttachMenu');
+  if (old) old.remove();
+
+  const NL = String.fromCharCode(10);
+  const menu = document.createElement('div');
+  menu.id = 'evolveAttachMenu';
+  menu.innerHTML = [
+    '<button type="button" class="ea-item" id="eaUpload"><span class="ea-left"><i data-lucide="upload"></i><span>Upload</span></span><span class="ea-kbd">⌘U</span></button>',
+    '<button type="button" class="ea-item" id="eaFolder"><span class="ea-left"><i data-lucide="folder-plus"></i><span>Add folder</span></span></button>',
+    '<div class="ea-sep"></div>',
+    '<button type="button" class="ea-item" id="eaUrl"><span class="ea-left"><i data-lucide="link"></i><span>Add URL link</span></span></button>',
+    '<button type="button" class="ea-item" id="eaCode"><span class="ea-left"><i data-lucide="code-2"></i><span>Toggle Code Mode</span></span></button>'
+  ].join('');
+  pill.appendChild(menu);
+
+  plusBtn.onclick = function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    menu.classList.toggle('show');
+  };
+
+  document.getElementById('eaUpload').onclick = function(){
+    menu.classList.remove('show');
+    fileInp.click();
+  };
+  document.getElementById('eaFolder').onclick = function(){
+    menu.classList.remove('show');
+    folderInp.click();
+  };
+  document.getElementById('eaUrl').onclick = function(){
+    menu.classList.remove('show');
+    const url = prompt('Paste a website URL:');
+    if (url && url.trim()) {
+      const ta = document.querySelector('textarea');
+      if (ta) { ta.value = (ta.value ? ta.value + NL : '') + url.trim(); ta.focus(); }
+    }
+  };
+  document.getElementById('eaCode').onclick = function(){
+    menu.classList.remove('show');
+    const isCode = localStorage.getItem('evolve_code_mode') === '1';
+    const b = document.getElementById(isCode ? 'swChatBtn' : 'swCodeBtn');
+    if (b) b.click();
+  };
+
+  document.addEventListener('click', function(e){
+    if (!menu.contains(e.target) && !plusBtn.contains(e.target)) {
+      menu.classList.remove('show');
+    }
+  });
+
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+});
+</script>
+
+
+<!-- Evolve AI Clear Benefits vs ChatGPT/Claude -->
+<style>
+  #evolveBenefitsStrip {
+    width: 100%;
+    max-width: 780px;
+    margin: 20px auto 6px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 720px) {
+    #evolveBenefitsStrip {
+      grid-template-columns: 1fr;
+    }
+  }
+  .eb-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: left;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .eb-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+  }
+  body:not(.theme-light) .eb-card {
+    background: #0f172a;
+    border-color: #1e293b;
+  }
+  .eb-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  body:not(.theme-light) .eb-top { color: #f8fafc; }
+  .eb-top i, .eb-top svg {
+    width: 15px;
+    height: 15px;
+    color: #0284c7;
+    flex-shrink: 0;
+  }
+  .eb-desc {
+    font-size: 12px;
+    line-height: 1.45;
+    color: #64748b;
+    margin: 0;
+  }
+  body:not(.theme-light) .eb-desc { color: #94a3b8; }
+  #evolveCompareNote {
+    width: 100%;
+    max-width: 780px;
+    margin: 4px auto 14px;
+    text-align: center;
+    font-size: 11.5px;
+    color: #64748b;
+  }
+  #evolveCompareNote strong {
+    color: #0f172a;
+    font-weight: 600;
+  }
+  body:not(.theme-light) #evolveCompareNote strong { color: #e2e8f0; }
+</style>
+<script>
+window.addEventListener('load', function(){
+  const msgs = document.getElementById('messages');
+  if (!msgs || document.getElementById('evolveBenefitsStrip')) return;
+
+  // Insert neatly right below the hero subtitle / above the composer
+  const hero = document.querySelector('.hero') ||
+               Array.from(document.querySelectorAll('div, section')).find(el =>
+                 (el.textContent || '').includes('ChatGPT wakes up with amnesia') && el.children.length <= 6
+               );
+  if (!hero) return;
+
+  const strip = document.createElement('div');
+  strip.id = 'evolveBenefitsStrip';
+  strip.innerHTML = [
+    '<div class="eb-card"><div class="eb-top"><i data-lucide="database"></i><span>Permanent Memory</span></div><p class="eb-desc">Saves verified lessons locally in your own database so your AI improves across every session.</p></div>',
+    '<div class="eb-card"><div class="eb-top"><i data-lucide="shield-check"></i><span>100% Local & BYOK</span></div><p class="eb-desc">Run offline with Ollama or plug in your own API key. No vendor lock-in, no data harvesting.</p></div>',
+    '<div class="eb-card"><div class="eb-top"><i data-lucide="layout-template"></i><span>Live Visual Build</span></div><p class="eb-desc">Switch to Code Mode to generate and resize live previews side-by-side with zero raw code clutter.</p></div>'
+  ].join('');
+
+  const compare = document.createElement('div');
+  compare.id = 'evolveCompareNote';
+  compare.innerHTML = '<strong>Why not ChatGPT or Claude?</strong> They rent you intelligence in the cloud. Evolve AI lets you own the memory, models, and workspace on your device.';
+
+  hero.insertAdjacentElement('afterend', strip);
+  strip.insertAdjacentElement('afterend', compare);
+
+  // Auto-hide the strip once the user actually starts chatting so the thread stays clean
+  const hideWhenChatting = () => {
+    const hasChat = msgs.querySelector('.user, .bot');
+    strip.style.display = hasChat ? 'none' : 'grid';
+    compare.style.display = hasChat ? 'none' : 'block';
+  };
+  new MutationObserver(hideWhenChatting).observe(msgs, { childList: true });
+  hideWhenChatting();
+
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+});
+</script>
+
+
+<!-- Evolve Code Mode Templates -->
+<script src="/templates_ui.js"></script>
+<!-- Evolve Voice Wake Word -->
+<script src="/voice_ui.js"></script>
+<!-- Evolve Local Recall Memory -->
+<script src="/recall_ui.js"></script>
+<!-- Evolve User Profile Greeting -->
+<script src="/profile_ui.js"></script>
+<!-- Evolve Recent Chats -->
+<script src="/recents_ui.js"></script>
 </body>
 </html>"""
 
@@ -1048,6 +2786,16 @@ def _handle_chat_post(payload):
             sys_content += f"\n\nLive content fetched from {norm_url}:\n{page_text}"
             fetched_urls.append(norm_url)
 
+    sys_content += (
+        "\n\nResponse style rules:\n"
+        "- Keep replies short, warm, and natural like a human teammate.\n"
+        "- Do NOT use markdown asterisks (**) or bulleted questionnaires.\n"
+        "- If you need more info, ask at most ONE simple question at a time.\n"
+        "- If the user asks to build or create a website, landing page, app, or UI, "
+        "do NOT ask questions first: immediately output a complete, modern single-file "
+        "HTML/CSS/JS prototype inside a ```html ... ``` block using sensible placeholder details "
+        "so the Live Preview renders right away, followed by 1 short sentence offering to customize it."
+    )
     full_messages = [{"role": "system", "content": sys_content}] + messages
 
     # 1. If the user provided their own API key (BYOK), use it immediately (zero server credits used)
@@ -1218,7 +2966,116 @@ async function load(){
 }
 async function refreshProfile(){ await fetch('/api/node/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}); load(); }
 load();
-</script></body></html>"""
+</script>
+<style>
+  body.theme-light { background: #f8fafc !important; color: #0f172a !important; }
+  body.theme-light h1, body.theme-light h2, body.theme-light h3 { color: #0f172a !important; }
+  body.theme-light p, body.theme-light small { color: #475569 !important; }
+  body.theme-light .card, body.theme-light [class*="card"], body.theme-light table {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+  body.theme-light th, body.theme-light td { border-color: #e2e8f0 !important; color: #0f172a !important; }
+  #divTopBar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #1e293b;
+  }
+  body.theme-light #divTopBar { border-bottom-color: #e2e8f0; }
+  #liveResBox {
+    margin: 18px 0; padding: 16px; border-radius: 14px;
+    background: #0f172a; border: 1px solid #1e293b;
+  }
+  body.theme-light #liveResBox { background: #ffffff; border-color: #cbd5e1; }
+  .res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-top: 10px; }
+  .res-track { width: 100%; height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  body.theme-light .res-track { background: #e2e8f0; }
+  .res-fill { height: 100%; background: linear-gradient(90deg,#2563eb,#38bdf8); transition: width .4s ease; }
+</style>
+<script>
+(function(){
+  const THEME_KEY = 'evolve_theme';
+  function applyTheme(t){
+    const isLight = (t === 'light');
+    document.body.classList.toggle('theme-light', isLight);
+    const btn = document.getElementById('divThemeBtn');
+    if (btn) btn.textContent = isLight ? '🌙 Dark' : '☀️ Light';
+    localStorage.setItem(THEME_KEY, t);
+  }
+
+  // Top bar with Back link, Connected pill, and Theme toggle
+  const top = document.createElement('div');
+  top.id = 'divTopBar';
+  top.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px">
+      <a href="/" style="color:#38bdf8;text-decoration:none;font-weight:600;font-size:14px">← Back to Chat</a>
+      <span id="divConnPill" style="font-size:12px;padding:4px 10px;border-radius:999px;background:#052e16;border:1px solid #4ade80;color:#86efac">● Node: Checking...</span>
+    </div>
+    <button type="button" id="divThemeBtn" style="background:transparent;border:1px solid #64748b;color:inherit;border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer">🌙 Dark</button>
+  `;
+  document.body.insertBefore(top, document.body.firstChild);
+
+  // Live Resource Activity Card right below the top bar
+  const res = document.createElement('div');
+  res.id = 'liveResBox';
+  res.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong style="font-size:14px">Live Node Activity &amp; Computer Resources</strong>
+      <span id="resUpdated" style="font-size:11px;color:#64748b">Updating every 2s...</span>
+    </div>
+    <div class="res-grid">
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px"><span>CPU Load</span><b id="resCpuTxt">--%</b></div>
+        <div class="res-track"><div id="resCpuBar" class="res-fill" style="width:0%"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px"><span>Memory (RAM)</span><b id="resRamTxt">--</b></div>
+        <div class="res-track"><div id="resRamBar" class="res-fill" style="width:0%"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px"><span>Disk Storage</span><b id="resDiskTxt">--</b></div>
+        <div class="res-track"><div id="resDiskBar" class="res-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+  `;
+  top.after(res);
+
+  document.getElementById('divThemeBtn').onclick = () => {
+    applyTheme(document.body.classList.contains('theme-light') ? 'dark' : 'light');
+  };
+  applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+  async function poll(){
+    const pill = document.getElementById('divConnPill');
+    try {
+      const h = await fetch('/health');
+      if (h.ok) {
+        pill.textContent = '● EVOLVE Node: Connected';
+        pill.style.background = '#052e16'; pill.style.borderColor = '#4ade80'; pill.style.color = '#86efac';
+      } else { throw new Error('offline'); }
+    } catch(e) {
+      pill.textContent = '● Node: Disconnected';
+      pill.style.background = '#450a0a'; pill.style.borderColor = '#f87171'; pill.style.color = '#fecaca';
+    }
+    try {
+      const r = await fetch('/api/resources');
+      const d = await r.json();
+      document.getElementById('resCpuTxt').textContent = `${d.cpu_pct}% (load ${d.cpu_load_1m} / ${d.cpu_cores} cores)`;
+      document.getElementById('resCpuBar').style.width = `${d.cpu_pct}%`;
+      document.getElementById('resRamTxt').textContent = `${d.ram_used_gb} / ${d.ram_total_gb} GB (${d.ram_pct}%)`;
+      document.getElementById('resRamBar').style.width = `${d.ram_pct}%`;
+      document.getElementById('resDiskTxt').textContent = `${d.disk_used_gb} / ${d.disk_total_gb} GB (${d.disk_pct}%)`;
+      document.getElementById('resDiskBar').style.width = `${d.disk_pct}%`;
+      document.getElementById('resUpdated').textContent = 'Live • ' + new Date().toLocaleTimeString();
+    } catch(e) {}
+  }
+  poll();
+  setInterval(poll, 2000);
+})();
+</script>
+
+
+</body></html>"""
 
 import argparse
 import json
@@ -1299,7 +3156,7 @@ def render_home_html(db_path: str) -> str:
     <div class="nav-links">
       <a href="#how">How It Works</a>
       <a href="#join">Why Join</a>
-          <a href="/divisions">5 Divisions</a>
+          <a href="/divisions">Node / Divisions</a>
       <a href="/dashboard" class="btn">Open Node Dashboard</a>
     </div>
   </nav>
@@ -1373,6 +3230,7 @@ def render_home_html(db_path: str) -> str:
 
   <footer>Evolve AI &middot; Source-Available &middot; Running locally on <code>{db_path}</code></footer>
 </div>
+
 </body>
 </html>"""
 
@@ -1535,6 +3393,10 @@ async function runTask() {{
   }}
 }}
 </script>
+
+
+<!-- Evolve Node Hero Section -->
+<script src="/node_shell.js"></script>
 </body>
 </html>"""
 
@@ -1545,6 +3407,35 @@ def make_handler(db_path: str, api_key: str = ""):
         return headers.get("X-API-Key", "") == api_key
     class LessonHandler(BaseHTTPRequestHandler):
         def do_GET(self):
+            _gp = self.path.split("?")[0]
+            if _gp == "/recents_ui.js":
+                data = (Path(__file__).parent / "recents_ui.js").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/javascript; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            if _gp == "/api/chats/get":
+                from urllib.parse import parse_qs, urlparse
+                cid = parse_qs(urlparse(self.path).query).get("id", [""])[0]
+                res = json.dumps(chats_store.get_chat(cid) or {"messages": []}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(res)))
+                self.end_headers()
+                self.wfile.write(res)
+                return
+            if _gp == "/api/chats/list":
+                from urllib.parse import parse_qs, urlparse
+                q = parse_qs(urlparse(self.path).query).get("q", [""])[0]
+                res = json.dumps(chats_store.list_chats(q)).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(res)))
+                self.end_headers()
+                self.wfile.write(res)
+                return
             if self.path == "/":
                 html = CHAT_HTML.encode("utf-8")
                 self.send_response(200)
@@ -1613,6 +3504,14 @@ def make_handler(db_path: str, api_key: str = ""):
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
+            elif self.path == "/api/resources":
+                import json as _json
+                data = _json.dumps(_get_live_resources()).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
             elif self.path == "/health":
                 self.send_response(200)
                 self.end_headers()
@@ -1630,6 +3529,60 @@ def make_handler(db_path: str, api_key: str = ""):
             self.wfile.write(payload)
 
         def do_POST(self):
+            import json
+            _p = self.path.split("?")[0]
+            if _p in ("/api/chats/upsert", "/api/chats/append", "/api/chats/rename", "/api/chats/delete", "/api/chats/pin", "/api/chats/archive", "/api/chats/duplicate"):
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+                if _p == "/api/chats/upsert":
+                    out = {"ok": True, "chat": chats_store.upsert_chat(body.get("id", ""), body.get("title", ""), body.get("mode", "chat"), body.get("message", ""))}
+                elif _p == "/api/chats/append":
+                    out = {"ok": True, "chat": chats_store.append_message(body.get("id", ""), body.get("role", "assistant"), body.get("text", ""))}
+                elif _p == "/api/chats/rename":
+                    out = {"ok": chats_store.rename_chat(body.get("id", ""), body.get("title", ""))}
+                elif _p == "/api/chats/pin":
+                    out = {"ok": True, "pinned": chats_store.toggle_pin(body.get("id", ""))}
+                elif _p == "/api/chats/archive":
+                    out = {"ok": chats_store.archive_chat(body.get("id", ""))}
+                elif _p == "/api/chats/duplicate":
+                    out = {"ok": True, "chat": chats_store.duplicate_chat(body.get("id", ""))}
+                else:
+                    out = {"ok": chats_store.delete_chat(body.get("id", ""))}
+                res = json.dumps(out).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(res)))
+                self.end_headers()
+                self.wfile.write(res)
+                return
+            import json
+            if self.path.split("?")[0] == "/api/recall/save":
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+                saved = recall_memory.save_entry(body.get("text", ""), body.get("role", "user"))
+                res = json.dumps({"ok": True, "entry": saved}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(res)))
+                self.end_headers()
+                self.wfile.write(res)
+                return
+            if self.path == "/api/agent/apply":
+                import json as _json
+                n = int(self.headers.get("Content-Length", "0"))
+                body = _json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+                try:
+                    res = _agent_apply_and_test(body.get("files", []), body.get("run_pytest", True))
+                    data = _json.dumps(res).encode("utf-8")
+                    self.send_response(200)
+                except Exception as e:
+                    data = _json.dumps({"error": str(e)}).encode("utf-8")
+                    self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if self.path == "/api/chat":
                 import json as _json
                 length = int(self.headers.get("Content-Length", 0))

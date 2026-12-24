@@ -7,3 +7,9 @@ __pycache__/
 lessons_export.json
 peer_memory.db
 .DS_Store
+.evolve_signing_key
+chats.db
+*.log
+*.bak
+project-evolve/
+node_profile.json
