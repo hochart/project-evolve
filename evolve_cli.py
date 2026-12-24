@@ -12,6 +12,9 @@ from runner import (
 )
 
 
+PEER_DB = "peer_memory.db"  # lessons accepted from connected nodes
+
+
 def solve_file(
     prompt: str,
     test_path: str,
@@ -41,7 +44,10 @@ def solve_file(
     for attempt in range(1, max_retries + 1):
         use_memory = attempt > 1
         rules = memory.get_relevant_rules(task_tags=tags, limit=5) if use_memory else []
-        rules_block = format_rules_block(rules, tags)
+        peer_rules = []
+        if use_memory and len(rules) < 5 and Path(PEER_DB).exists():
+            peer_rules = FailureMemory(db_path=PEER_DB).get_relevant_rules(task_tags=tags, limit=5 - len(rules))
+        rules_block = format_rules_block(rules + peer_rules, tags)
 
         error_block = (
             f"\n\nPrevious attempt failed pytest with:\n```text\n{last_error[:1500]}\n```\n"
@@ -56,7 +62,7 @@ def solve_file(
             "Return ONLY Python code inside a ```python``` block."
         )
 
-        mode_label = f"rules:{len(rules)}" if use_memory else "cold"
+        mode_label = f"rules:{len(rules)}+{len(peer_rules)} from other nodes" if use_memory else "cold"
         print(f"  [Attempt {attempt}/{max_retries}] ({mode_label}) calling {model}...")
         raw = call_ollama(model, full_prompt, system="You are an expert Python engineer.")
         code = extract_python_code(raw)

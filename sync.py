@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from failure_memory import FailureMemory
-from runner import run_pytest_sandbox
+from p2p import proof_passes, sandbox_ready
 
 
 def verify_and_import(json_path: str, db_path: str = "peer_memory.db"):
@@ -41,8 +41,9 @@ def verify_and_import(json_path: str, db_path: str = "peer_memory.db"):
                 rejected += 1
                 continue
 
-        if passing_code and test_code:
-            ok, _ = run_pytest_sandbox(passing_code, test_code)
+        # Never run another node's code outside the locked-down sandbox.
+        if passing_code and test_code and sandbox_ready():
+            ok = proof_passes({"passing_code": passing_code, "test_code": test_code})
             if not ok:
                 print(f"  [REJECT] {item['id']} — proof_bundle failed local pytest verification")
                 rejected += 1
@@ -53,7 +54,7 @@ def verify_and_import(json_path: str, db_path: str = "peer_memory.db"):
         else:
             status = "unverified"
             unverified_but_hashed += 1
-            print(f"  [QUARANTINED] {item['id']} — valid hash, no passing_code proof yet")
+            print(f"  [QUARANTINED] {item['id']} — valid hash, but its test wasn't run here")
 
         peer_memory.add_lesson(
             error_signature=item["error_signature"],

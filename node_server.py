@@ -1,4 +1,8 @@
 import chats_store
+import model_list
+import model_updates
+import node_setup
+import p2p
 import recall_memory
 PWA_MANIFEST = '{"name":"Evolve AI","short_name":"Evolve AI","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#2563eb"}'
 
@@ -60,7 +64,7 @@ def _agent_apply_and_test(files, run_pytest=True, dry_run=False):
     if run_pytest and written:
         try:
             proc = subprocess.run(
-                ["python3", "-m", "pytest", "-q"],
+                [sys.executable, "-m", "pytest", "-q"],
                 cwd=str(ws),
                 capture_output=True,
                 text=True,
@@ -162,17 +166,17 @@ def _fetch_url_text(raw_url, max_chars=6000):
                 return None, url
             raw_html = resp.read(200_000).decode("utf-8", errors="ignore")
         # Remove scripts, styles, and tags
-        cleaned = _re.sub(r"<(script|style|noscript)[^>]*>[\s\S]*?</\1>", " ", raw_html, flags=_re.I)
+        cleaned = _re.sub(r"<(script|style|noscript)[^>]*>[\\s\\S]*?</\1>", " ", raw_html, flags=_re.I)
         cleaned = _re.sub(r"<[^>]+>", " ", cleaned)
         cleaned = _html.unescape(cleaned)
-        cleaned = _re.sub(r"\s+", " ", cleaned).strip()
+        cleaned = _re.sub(r"\\s+", " ", cleaned).strip()
         return (cleaned[:max_chars] if cleaned else None), url
     except Exception:
         return None, url
 
 def _extract_urls(text):
     import re as _re
-    pattern = r'(?:https?://|www\.)[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:/[^\s"\'<>]*)?'
+    pattern = r'(?:https?://|www\.)[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:/[^\\s"\'<>]*)?'
     found = _re.findall(pattern, text or "")
     seen = []
     for u in found:
@@ -1250,7 +1254,7 @@ if (_origSave) {
     msgs.querySelectorAll('.bot').forEach(card => {
       if (card.dataset.agentEnhanced) return;
       const text = card.textContent || '';
-      const m = text.match(/```(?:python|py)\s+([\s\S]*?)```/i);
+      const m = text.match(/```(?:python|py)\\s+([\\s\\S]*?)```/i);
       if (!m) return;
       card.dataset.agentEnhanced = '1';
 
@@ -1625,7 +1629,7 @@ if (_origSave) {
       const last = bots[bots.length - 1];
       if (!last || last.dataset.previewChecked) return;
       const txt = last.textContent || '';
-      const m = txt.match(/```(?:html|htm)\s+([\s\S]*?)```/i);
+      const m = txt.match(/```(?:html|htm)\\s+([\\s\\S]*?)```/i);
       if (m && m[1].trim().length > 20) {
         last.dataset.previewChecked = '1';
         const btn = document.createElement('button');
@@ -1867,7 +1871,7 @@ if (_origSave) {
         const parent = node.parentElement;
         if (parent && (parent.tagName === 'CODE' || parent.tagName === 'PRE')) continue;
         if (node.nodeValue && (node.nodeValue.includes('**') || node.nodeValue.includes('__'))) {
-          node.nodeValue = node.nodeValue.replace(/\*\*/g, '').replace(/__/g, '');
+          node.nodeValue = node.nodeValue.replace(/\\*\\*/g, '').replace(/__/g, '');
         }
       }
     });
@@ -1949,8 +1953,8 @@ if (_origSave) {
 
     // Match either a fenced ```html ... ``` block OR a raw <!DOCTYPE html> ... </html> block
     const m =
-      raw.match(/```(?:html|htm)?\s*([\s\S]*?(?:<!doctype\s+html|<html[\s>])[\s\S]*?)```/i) ||
-      raw.match(/((?:<!doctype\s+html|<html[\s>])[\s\S]*?<\/html>)/i);
+      raw.match(/```(?:html|htm)?\\s*([\\s\\S]*?(?:<!doctype\\s+html|<html[\\s>])[\\s\\S]*?)```/i) ||
+      raw.match(/((?:<!doctype\\s+html|<html[\\s>])[\\s\\S]*?<\\/html>)/i);
 
     if (!m) return;
     const htmlCode = m[1].trim();
@@ -1966,7 +1970,7 @@ if (_origSave) {
     if (metaText) cleanText = cleanText.replace(metaText, '').trim();
     cleanText = cleanText
       .replace(/```(?:html|htm)?/gi, '')
-      .replace(/\*\*/g, '')
+      .replace(/\\*\\*/g, '')
       .trim();
 
     card.innerHTML = '';
@@ -2715,6 +2719,11 @@ def _load_trusted_lessons_for_chat(query="", limit=5):
         if proven:
             found.append({"id": lid, "title": title, "rule": rule, "tags": tags or ""})
 
+    for x in p2p.peer_lessons():
+        if x["status"] == "active":
+            found.append({"id": x["id"], "title": x["error_signature"], "rule": x["general_rule"],
+                          "tags": " ".join(x["tags"]), "from": x["author_name"]})
+
     wanted = _keywords(query)
     scored = []
     for item in found:
@@ -2722,59 +2731,7 @@ def _load_trusted_lessons_for_chat(query="", limit=5):
         if score:
             scored.append((score, item))
     scored.sort(key=lambda x: x[0], reverse=True)
-    return [{k: item[k] for k in ("id", "title", "rule")} for _, item in scored[:limit]]
-
-
-import os as _os
-import shutil as _shutil
-import platform as _platform
-
-MODEL_CATALOG = [
-    {"id": "qwen2.5-coder:7b",  "name": "Qwen 2.5 Coder 7B",   "family": "Qwen",     "ram_gb": 8,  "disk_gb": 4.7, "tier": "Local"},
-    {"id": "qwen2.5-coder:14b", "name": "Qwen 2.5 Coder 14B",  "family": "Qwen",     "ram_gb": 16, "disk_gb": 9.0, "tier": "Local"},
-    {"id": "deepseek-r1:8b",    "name": "DeepSeek-R1 8B",      "family": "DeepSeek", "ram_gb": 8,  "disk_gb": 4.9, "tier": "Local"},
-    {"id": "deepseek-r1:14b",   "name": "DeepSeek-R1 14B",     "family": "DeepSeek", "ram_gb": 16, "disk_gb": 9.0, "tier": "Local"},
-    {"id": "deepseek-r1:32b",   "name": "DeepSeek-R1 32B",     "family": "DeepSeek", "ram_gb": 32, "disk_gb": 19.8,"tier": "Local"},
-    {"id": "gemma3:4b",         "name": "Gemma 4B",            "family": "Gemma",    "ram_gb": 6,  "disk_gb": 3.3, "tier": "Local"},
-    {"id": "gemma3:12b",        "name": "Gemma 12B",           "family": "Gemma",    "ram_gb": 16, "disk_gb": 8.1, "tier": "Local"},
-    {"id": "kimi-k2:cloud",     "name": "Kimi (Cloud / API)",  "family": "Kimi",     "ram_gb": 0,  "disk_gb": 0.0, "tier": "Frontier Cloud"},
-    {"id": "muse:cloud",        "name": "Muse (Cloud / API)",  "family": "Muse",     "ram_gb": 0,  "disk_gb": 0.0, "tier": "Frontier Cloud"},
-]
-
-def _detect_hardware():
-    ram_gb = 0.0
-    try:
-        if hasattr(_os, "sysconf"):
-            pages = _os.sysconf("SC_PHYS_PAGES")
-            page_size = _os.sysconf("SC_PAGE_SIZE")
-            if pages > 0 and page_size > 0:
-                ram_gb = round((pages * page_size) / (1024 ** 3), 1)
-    except Exception:
-        pass
-    try:
-        du = _shutil.disk_usage(Path.home())
-        disk_free_gb = round(du.free / (1024 ** 3), 1)
-    except Exception:
-        disk_free_gb = 0.0
-    recs = []
-    for m in MODEL_CATALOG:
-        if m["ram_gb"] == 0:
-            fit = "Cloud Ready"
-        elif ram_gb >= m["ram_gb"] * 1.25 and disk_free_gb >= m["disk_gb"] + 2:
-            fit = "Recommended Fit"
-        elif ram_gb >= m["ram_gb"] and disk_free_gb >= m["disk_gb"]:
-            fit = "Tight Fit"
-        else:
-            fit = "Too Large"
-        recs.append({**m, "fit": fit})
-    return {
-        "os": _platform.system(),
-        "arch": _platform.machine(),
-        "cpu_cores": _os.cpu_count() or 1,
-        "ram_gb": ram_gb,
-        "disk_free_gb": disk_free_gb,
-        "models": recs,
-    }
+    return [{"id": item["id"], "title": item["title"], "rule": item["rule"], "from": item.get("from", "")} for _, item in scored[:limit]]
 
 
 def _call_user_cloud_key(full_messages, user_provider, user_api_key, user_model=""):
@@ -2888,11 +2845,7 @@ def _handle_chat_post(payload):
 
     # 2. Local Ollama on this machine
     body = _json.dumps({"model": model, "messages": full_messages, "stream": False}).encode("utf-8")
-    url = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
-    if "://" not in url:
-        url = "http://" + url
-    url = url.replace("//0.0.0.0", "//127.0.0.1")
-    req = _ureq.Request(url + "/api/chat", data=body, headers={"Content-Type": "application/json"}, method="POST")
+    req = _ureq.Request(node_setup.ollama_url() + "/api/chat", data=body, headers={"Content-Type": "application/json"}, method="POST")
     try:
         with _ureq.urlopen(req, timeout=300) as resp:
             out = _json.loads(resp.read().decode("utf-8"))
@@ -3132,6 +3085,7 @@ import os
 import socket
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import urllib.request
 from urllib.parse import parse_qs, urlparse
@@ -3155,6 +3109,7 @@ def all_lessons_for_display(db_path: str) -> list[dict]:
     """Every current lesson, saying which ones carry a test that really passed."""
     from failure_memory import read_lessons_file
     out, seen = [], set()
+    private = set(p2p.load_state()["private"])
     path = BASE_DIR / db_path
     if path.exists():
         with sqlite3.connect(path) as conn:
@@ -3172,14 +3127,21 @@ def all_lessons_for_display(db_path: str) -> list[dict]:
                 "id": r["id"], "title": r["error_signature"], "rule": r["general_rule"],
                 "cause": r["root_cause"], "pattern": r["pattern_hint"], "tags": json.loads(r["tags"] or "[]"),
                 "proven": bundle.get("pytest_exit_code") == 0, "proof": "", "source": "Evolve loop",
+                "kind": "mine", "private": r["id"] in private,
             })
+    for x in p2p.peer_lessons():
+        out.append({
+            "id": x["id"], "title": x["error_signature"], "rule": x["general_rule"], "cause": x["root_cause"],
+            "pattern": x["pattern_hint"], "tags": x["tags"], "proven": x["status"] == "active", "proof": "",
+            "source": "From " + x["author_name"], "kind": "peer",
+        })
     for item in read_lessons_file(BASE_DIR / "lessons_export.json"):
         if item.get("id") in seen or "lesson" not in item:
             continue
         out.append({
             "id": item.get("id"), "title": item.get("task", ""), "rule": item["lesson"],
             "cause": item.get("failure", ""), "pattern": "", "tags": [],
-            "proven": False, "proof": item.get("proof", ""), "source": "MCP server",
+            "proven": False, "proof": item.get("proof", ""), "source": "MCP server", "kind": "note",
         })
     return out
 
@@ -3583,8 +3545,16 @@ def make_handler(db_path: str, api_key: str = ""):
                 self._send_json(200, {"lessons": all_lessons_for_display(db_path)})
                 return
             if _gp == "/api/models":
-                import efficiency
-                self._send_json(200, {"models": efficiency.list_ollama_models()})
+                self._send_json(200, node_setup.models_status())
+                return
+            if _gp == "/api/p2p":
+                try:
+                    self._send_json(200, p2p.status(db_path))
+                except ValueError as e:
+                    self._send_json(400, {"error": str(e)})
+                return
+            if _gp == "/api/node":
+                self._send_json(200, node_setup.node_status())
                 return
             if _gp == "/api/chats/get":
                 cid = parse_qs(urlparse(self.path).query).get("id", [""])[0]
@@ -3654,7 +3624,7 @@ def make_handler(db_path: str, api_key: str = ""):
                 self.wfile.write(data)
             elif self.path == "/api/hardware":
                 import json as _json
-                data = _json.dumps(_detect_hardware()).encode("utf-8")
+                data = _json.dumps({**node_setup.hardware_report(), "same_device": is_loopback(self.client_address[0])}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(data)))
@@ -3761,6 +3731,60 @@ def make_handler(db_path: str, api_key: str = ""):
                 self._send_json(400, {"error": f"Invalid JSON: {e}"})
                 return
 
+            if self.path.startswith("/api/p2p/"):
+                action, target = self.path[len("/api/p2p/"):], str(body.get("id") or "")
+                try:
+                    if action == "sharing":
+                        if not node_setup.node_status()["active"]:
+                            raise ValueError("Activate your node first")
+                        p2p.set_sharing(bool(body.get("on")), db_path)
+                    elif action == "connect":
+                        who = p2p.connect(str(body.get("address") or ""), target)
+                        p2p.sync_all(db_path)
+                        self._send_json(200, {**p2p.status(db_path), "connected": who["name"]})
+                        return
+                    elif action == "disconnect":
+                        p2p.disconnect(target)
+                    elif action == "sync":
+                        p2p.sync_all(db_path)
+                    elif action == "private":
+                        p2p.set_private(target, bool(body.get("private")))
+                    elif action == "remove":
+                        p2p.remove_lesson(target)
+                    else:
+                        self._send_json(404, {"error": "Not found"})
+                        return
+                    self._send_json(200, p2p.status(db_path))
+                except (p2p.PeerError, ValueError) as e:
+                    self._send_json(400, {"error": str(e)})
+                return
+
+            if self.path in ("/api/models/install", "/api/models/cancel", "/api/models/update", "/api/models/keep", "/api/models/back", "/api/ollama/start", "/api/node/check", "/api/node/activate"):
+                try:
+                    if self.path == "/api/models/install":
+                        node_setup.start_pull(str(body.get("model") or ""))
+                    elif self.path == "/api/models/cancel":
+                        node_setup.cancel_pull(str(body.get("model") or ""))
+                    elif self.path == "/api/models/update":
+                        model_updates.start(str(body.get("model") or ""))
+                    elif self.path == "/api/models/keep":
+                        model_updates.keep(str(body.get("model") or ""))
+                    elif self.path == "/api/models/back":
+                        model_updates.go_back(str(body.get("model") or ""))
+                    elif self.path == "/api/ollama/start":
+                        node_setup.start_ollama()
+                    elif self.path == "/api/node/check":
+                        check = node_setup.check_sandbox() if body.get("check") == "sandbox" else node_setup.check_storage(db_path)
+                        self._send_json(200, check)
+                        return
+                    else:
+                        self._send_json(200, node_setup.activate_node(str(body.get("name") or ""), db_path))
+                        return
+                    self._send_json(200, node_setup.models_status())
+                except (ValueError, OSError) as e:
+                    self._send_json(400, {"error": str(e)})
+                return
+
             if self.path == "/api/node/profile":
                 import efficiency, json
                 from pathlib import Path
@@ -3783,7 +3807,7 @@ def make_handler(db_path: str, api_key: str = ""):
                         tmp_path = tmp.name
                     try:
                         proc = subprocess.run(
-                            ["python3", "sync.py", "--input", tmp_path, "--target-db", db_path],
+                            [sys.executable, "sync.py", "--input", tmp_path, "--target-db", db_path],
                             capture_output=True, text=True, timeout=60,
                         )
                         out = (proc.stdout + "\n" + proc.stderr).strip()
@@ -3809,13 +3833,16 @@ def make_handler(db_path: str, api_key: str = ""):
                     out_path = sf.name
                 try:
                     cmd = [
-                        "python3", "evolve_cli.py",
+                        sys.executable, "evolve_cli.py",
                         "--prompt", prompt,
                         "--test", test_path,
                         "--out", out_path,
                         "--tags", tags,
                         "--db", db_path,
                     ]
+                    run_model = str(body.get("model") or "")
+                    if run_model in {m["name"] for m in node_setup.installed_models() or []}:
+                        cmd += ["--model", run_model]
                     if learn:
                         cmd.append("--learn")
                     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
@@ -3838,6 +3865,7 @@ def make_handler(db_path: str, api_key: str = ""):
 
 
 def serve(db_path: str, host: str, port: int, api_key: str = ""):
+    os.chdir(BASE_DIR)  # the databases and helper scripts live next to this file
     global LESSONS_DB
     LESSONS_DB = db_path
     key = api_key or os.environ.get("EVOLVE_API_KEY", "")
@@ -3850,6 +3878,13 @@ def serve(db_path: str, host: str, port: int, api_key: str = ""):
     if key:
         print("Access key: ON (needed for every page and API except /health)")
     print(f"Evolve AI: http://{'127.0.0.1' if host == '0.0.0.0' else host}:{port}/   (previous interface: /classic)")
+    model_list.start_daily_check()
+    if p2p.load_state()["sharing"]:
+        try:
+            p2p.start(db_path)
+            print(f"Sharing lessons with connected nodes on port {p2p.P2P_PORT}")
+        except (p2p.PeerError, ValueError) as e:
+            print(f"Sharing is off: {e}")
     print(f"Project Evolve node serving active verified lessons at http://{host}:{port}/lessons")
     try:
         server.serve_forever()
@@ -3872,7 +3907,7 @@ def pull(peer_url: str, target_db: str):
 
     try:
         subprocess.run(
-            ["python3", "sync.py", "--input", tmp_path, "--target-db", target_db],
+            [sys.executable, "sync.py", "--input", tmp_path, "--target-db", target_db],
             check=True,
         )
     finally:

@@ -1,11 +1,11 @@
+# Public page only. Never run node_server.py on a public host: it can run code.
 services:
   - type: web
     name: evolve-ai-node
     runtime: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: python3 node_server.py serve --host 0.0.0.0 --port $PORT
+    buildCommand: "true"
+    startCommand: python3 portal.py
+    healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
-      - key: EVOLVE_API_KEY
-        generateValue: true

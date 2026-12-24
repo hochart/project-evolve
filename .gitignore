@@ -14,3 +14,8 @@ chats.db
 project-evolve/
 node_profile.json
 workspace/
+node_identity.json
+node_key.pem
+p2p_state.json
+.sandbox-check-*
+models_cache.json

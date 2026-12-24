@@ -1,0 +1,185 @@
+{
+ "list": {
+  "version": 3,
+  "published": "2026-12-24",
+  "models": [
+   {
+    "id": "qwen2.5-coder:1.5b",
+    "name": "Qwen 2.5 Coder 1.5B",
+    "family": "Qwen",
+    "size_gb": 1.0,
+    "about": "Code, for small devices"
+   },
+   {
+    "id": "qwen2.5-coder:7b",
+    "name": "Qwen 2.5 Coder 7B",
+    "family": "Qwen",
+    "size_gb": 4.7,
+    "about": "Code, the Evolve default",
+    "versions": {
+     "darwin-arm64": {
+      "approved": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "previous": [],
+      "date": "2026-12-24"
+     }
+    }
+   },
+   {
+    "id": "qwen2.5-coder:14b",
+    "name": "Qwen 2.5 Coder 14B",
+    "family": "Qwen",
+    "size_gb": 9.0,
+    "about": "Stronger code model",
+    "versions": {
+     "darwin-arm64": {
+      "approved": "9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849",
+      "previous": [],
+      "date": "2026-12-24"
+     }
+    }
+   },
+   {
+    "id": "qwen3.5:2b",
+    "name": "Qwen 3.5 2B",
+    "family": "Qwen",
+    "size_gb": 3.1,
+    "about": "General use",
+    "versions": {
+     "darwin-arm64": {
+      "approved": "dfaf2605162e689c8cac330dc4a190c4c50ad30aa47814a8fe9b79fa5127e97e",
+      "previous": [],
+      "date": "2026-12-24"
+     }
+    }
+   },
+   {
+    "id": "qwen3.5:9b",
+    "name": "Qwen 3.5 9B",
+    "family": "Qwen",
+    "size_gb": 7.6,
+    "about": "General use",
+    "versions": {
+     "darwin-arm64": {
+      "approved": "d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911",
+      "previous": [],
+      "date": "2026-12-24"
+     }
+    }
+   },
+   {
+    "id": "qwen3.5:27b",
+    "name": "Qwen 3.5 27B",
+    "family": "Qwen",
+    "size_gb": 20.0,
+    "about": "General use, large",
+    "versions": {
+     "darwin-arm64": {
+      "approved": "2d2e4b8fc7c0479b70f8cba9fc8bdb49a3c9a43a8a6da3873b724c9fca4672ef",
+      "previous": [],
+      "date": "2026-12-24"
+     }
+    }
+   },
+   {
+    "id": "deepseek-r1:1.5b",
+    "name": "DeepSeek R1 1.5B",
+    "family": "DeepSeek",
+    "size_gb": 1.1,
+    "about": "Reasoning, for small devices"
+   },
+   {
+    "id": "deepseek-r1:8b",
+    "name": "DeepSeek R1 8B",
+    "family": "DeepSeek",
+    "size_gb": 5.2,
+    "about": "Reasoning"
+   },
+   {
+    "id": "deepseek-r1:14b",
+    "name": "DeepSeek R1 14B",
+    "family": "DeepSeek",
+    "size_gb": 9.0,
+    "about": "Reasoning"
+   },
+   {
+    "id": "deepseek-r1:32b",
+    "name": "DeepSeek R1 32B",
+    "family": "DeepSeek",
+    "size_gb": 20.0,
+    "about": "Reasoning, large"
+   },
+   {
+    "id": "deepseek-r1:70b",
+    "name": "DeepSeek R1 70B",
+    "family": "DeepSeek",
+    "size_gb": 43.0,
+    "about": "Reasoning, very large"
+   },
+   {
+    "id": "gemma4:e2b",
+    "name": "Gemma 4 E2B",
+    "family": "Gemma",
+    "size_gb": 7.5,
+    "about": "General use"
+   },
+   {
+    "id": "gemma4:12b",
+    "name": "Gemma 4 12B",
+    "family": "Gemma",
+    "size_gb": 8.0,
+    "about": "General use"
+   },
+   {
+    "id": "gemma4:31b",
+    "name": "Gemma 4 31B",
+    "family": "Gemma",
+    "size_gb": 20.0,
+    "about": "General use, large"
+   },
+   {
+    "id": "phi4-mini",
+    "name": "Phi-4 Mini",
+    "family": "Microsoft",
+    "size_gb": 2.5,
+    "about": "General use, for small devices"
+   },
+   {
+    "id": "ministral-3:3b",
+    "name": "Ministral 3 3B",
+    "family": "Mistral",
+    "size_gb": 3.0,
+    "about": "General use"
+   },
+   {
+    "id": "ministral-3:8b",
+    "name": "Ministral 3 8B",
+    "family": "Mistral",
+    "size_gb": 6.0,
+    "about": "General use"
+   },
+   {
+    "id": "gpt-oss:20b",
+    "name": "gpt-oss 20B",
+    "family": "OpenAI",
+    "size_gb": 14.0,
+    "about": "Reasoning and tools"
+   },
+   {
+    "id": "gpt-oss:120b",
+    "name": "gpt-oss 120B",
+    "family": "OpenAI",
+    "size_gb": 65.0,
+    "about": "Reasoning, very large"
+   },
+   {
+    "id": "kimi-k2.6:cloud",
+    "name": "Kimi K2.6",
+    "family": "Kimi",
+    "size_gb": 0.0,
+    "cloud": true,
+    "about": "Coding and agents"
+   }
+  ]
+ },
+ "signature": "eHkcscmjwH/+3IJReaiZIk8pJxBTbaj4Dpoi0rxLVwrhJlRv4iqG/DS1me+kD5l0ChJd2UjQUXdN+NiVG4zOAw=="
+}
