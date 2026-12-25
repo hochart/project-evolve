@@ -145,7 +145,7 @@ def hardware_report() -> Dict:
             "tier": "Ollama Cloud" if m.get("cloud") else "Local",
         })
     good = {m["id"] for m in models if m["rating"] == "good"}
-    order = ("qwen2.5-coder:14b", "qwen2.5-coder:7b", "qwen2.5-coder:1.5b")
+    order = ("qwen2.5-coder:7b", "qwen3.5:2b", "qwen2.5-coder:1.5b")  # by our office test, see brain.py
     return {**specs, "disk_free_gb": disk, "models": models, "recommended": next((i for i in order if i in good), None)}
 
 
@@ -234,7 +234,8 @@ def _pull_worker(name: str, job: Dict) -> None:
 
 
 def start_pull(name: str) -> None:
-    if name not in {m["id"] for m in model_list.models()}:
+    import brain
+    if name not in {m["id"] for m in model_list.models()} and not brain.known(name):
         raise ValueError("That model isn't in the Evolve list.")
     if installed_models() is None:
         raise ValueError("Ollama isn't running on this computer.")

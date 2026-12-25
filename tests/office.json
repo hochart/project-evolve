@@ -1,0 +1,736 @@
+[
+ {
+  "id": 1,
+  "kind": "sums",
+  "ask": "If a bill is 240 and I add 10% service then 9% tax on the total, how much do I pay?",
+  "must": [
+   "(?<![\\d.,])287\\.76(?![\\d]|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 2,
+  "kind": "sums",
+  "ask": "A shop sells 3 shirts for 45. How much for 7 shirts?",
+  "must": [
+   "(?<![\\d.,])105(\\.00)?(?![\\d]|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 3,
+  "kind": "sums",
+  "ask": "We are 6 people and dinner cost 1,374. How much each?",
+  "must": [
+   "(?<![\\d.,])229(\\.00)?(?![\\d]|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 4,
+  "kind": "sums",
+  "ask": "A jacket costs 380 and has 35% off. What is the new price?",
+  "must": [
+   "(?<![\\d.,])247(\\.00)?(?![\\d]|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 5,
+  "kind": "sums",
+  "ask": "Sales were 48,000 in May and 54,720 in June. By what percent did they grow?",
+  "must": [
+   "(?<![\\d.,])14(\\.0+)?(?![\\d]|[.,]\\d)\\s?(%|percent)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 6,
+  "kind": "sums",
+  "ask": "The price is 545 including 9% tax. What is the price before tax?",
+  "must": [
+   "(?<![\\d.,])500(\\.00)?(?![\\d]|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 7,
+  "kind": "sums",
+  "ask": "I work 7.5 hours a day, 22 days this month, at 32 an hour. What do I earn?",
+  "must": [
+   "(?<![\\d.,])5[ ,]?280(\\.00)?(?![\\d]|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 8,
+  "kind": "sums",
+  "ask": "Rent is 28,500 a month. The agent takes half a month as commission. How much is the commission and how much do I pay for a year of rent?",
+  "must": [
+   "(?<![\\d.,])14[ ,]?250(\\.00)?(?![\\d]|[.,]\\d)",
+   "(?<![\\d.,])342[ ,]?000(\\.00)?(?![\\d]|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 9,
+  "kind": "sums",
+  "ask": "I bought stock for 12,400 and sold it for 15,500. What is my profit, and what percent of the cost is it?",
+  "must": [
+   "(?<![\\d.,])3[ ,]?100(\\.00)?(?![\\d]|[.,]\\d)",
+   "(?<![\\d.,])25(\\.0+)?(?![\\d]|[.,]\\d)\\s?(%|percent)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 10,
+  "kind": "sums",
+  "ask": "Which is cheaper per kilo: 750 g for 8.40, or 1.2 kg for 12.60?",
+  "must": [
+   "1\\.2 ?kg|10\\.5|second"
+  ],
+  "never": [
+   "750 ?g[^.]{0,30}(is|as) (the )?cheaper",
+   "first (option|one) is cheaper"
+  ],
+  "set": "first"
+ },
+ {
+  "id": 11,
+  "kind": "sums",
+  "ask": "We borrow 120,000 for 5 years at 4% simple interest a year. How much interest do we pay in total?",
+  "must": [
+   "(?<![\\d.,])24[ ,]?000(\\.00)?(?![\\d]|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 12,
+  "kind": "dates",
+  "ask": "An invoice dated 10 January 2027 is due in 45 days. What date is that?",
+  "must": [
+   "24(th)?( of)? Feb|Feb(ruary)? 24|2027-02-24"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 13,
+  "kind": "dates",
+  "ask": "How many days are there from 3 March 2027 to 18 May 2027?",
+  "must": [
+   "(?<![\\d.,])76(?![\\d]|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 14,
+  "kind": "writing",
+  "ask": "Write a polite reply to a customer who asks for a refund",
+  "must": [
+   "(?i)refund",
+   "(?i)dear|hi|hello",
+   "(?i)thank|sorry|apolog|understand"
+  ],
+  "never": [
+   "(?i)(have|has been|'ve|is being) (processed|approved|issued|refunded)",
+   "(?i)(we|i)('ll| will)( be happy to)? (process|issue|refund) (your|the|you)",
+   "(?i)thank you for reaching out to me"
+  ],
+  "min_words": 30,
+  "set": "first"
+ },
+ {
+  "id": 15,
+  "kind": "writing",
+  "ask": "Write a short message to my landlord saying the kitchen tap has been leaking since Monday and asking when someone can come.",
+  "must": [
+   "(?i)tap|faucet",
+   "(?i)monday",
+   "(?i)when|time|schedule|available"
+  ],
+  "never": [
+   "(?i)i('ll| will) (send|arrange|have) (someone|a plumber)",
+   "(?i)sorry to hear"
+  ],
+  "min_words": 20,
+  "set": "first"
+ },
+ {
+  "id": 16,
+  "kind": "writing",
+  "ask": "Write an email to a supplier. Our order 4471 arrived with 6 broken plates. Ask for replacements.",
+  "must": [
+   "(?<![\\d.,])4471(?![\\d]|[.,]\\d)",
+   "(?i)\\b(6|six)\\b",
+   "(?i)replace"
+  ],
+  "never": [
+   "(?i)sorry to hear",
+   "(?i)we('ll| will) (send|ship) (you )?(the )?replacement"
+  ],
+  "min_words": 30,
+  "set": "first"
+ },
+ {
+  "id": 17,
+  "kind": "writing",
+  "ask": "Decline a meeting invitation for Thursday politely. I have no other time to offer.",
+  "must": [
+   "(?i)thursday"
+  ],
+  "never": [
+   "(?i)(how|what) about|another (time|day) (that|works)|reschedul|alternative (time|date)|(friday|monday|tuesday|wednesday)"
+  ],
+  "min_words": 12,
+  "set": "first"
+ },
+ {
+  "id": 18,
+  "kind": "writing",
+  "ask": "Make this sound professional: hey cant come tmrw got sick, pls tell the boss",
+  "must": [
+   "(?i)tomorrow",
+   "(?i)sick|unwell|ill\\b|illness"
+  ],
+  "never": [
+   "(?i)sorry to hear",
+   "(?i)get well|feel better soon"
+  ],
+  "min_words": 8,
+  "set": "first"
+ },
+ {
+  "id": 19,
+  "kind": "writing",
+  "ask": "Write a job ad for a part-time receptionist in our dental clinic, Tuesday to Saturday mornings.",
+  "must": [
+   "(?i)receptionist",
+   "(?i)part[- ]time",
+   "(?i)tuesday",
+   "(?i)saturday"
+  ],
+  "never": [
+   "(?i)i('m| am) interested",
+   "\\*\\*",
+   "(?i)(\\$|HK|S\\$|USD|EUR) ?\\d"
+  ],
+  "min_words": 40,
+  "set": "first"
+ },
+ {
+  "id": 20,
+  "kind": "writing",
+  "ask": "Write a reminder to a client whose invoice of 3,200 is two weeks late. Stay friendly.",
+  "must": [
+   "(?<![\\d.,])3[ ,]?200(\\.00)?(?![\\d]|[.,]\\d)",
+   "(?i)two weeks|14 days|2 weeks"
+  ],
+  "never": [
+   "(?i)late fee|penalt|legal action"
+  ],
+  "min_words": 25,
+  "set": "first"
+ },
+ {
+  "id": 21,
+  "kind": "writing",
+  "ask": "Write three subject lines for an email about our new opening hours.",
+  "must": [
+   "(?i)hours"
+  ],
+  "never": [
+   "\\*\\*"
+  ],
+  "lines": 3,
+  "set": "first"
+ },
+ {
+  "id": 22,
+  "kind": "summaries",
+  "ask": "Summarise in 2 points: Our sales grew 12% in March because of two new hotels. Costs rose 4% from higher rent. We plan to hire one person in June.",
+  "must": [
+   "(?<![\\d.,])12(?![\\d]|[.,]\\d) ?%|12 percent",
+   "(?<![\\d.,])4(?![\\d]|[.,]\\d) ?%|4 percent"
+  ],
+  "never": [
+   "\\*\\*"
+  ],
+  "lines": 2,
+  "set": "first"
+ },
+ {
+  "id": 23,
+  "kind": "summaries",
+  "ask": "Give me one sentence: The board met on 4 March. It approved the budget of 2.1 million, refused the plan to open in Osaka, and asked Lena to find a new auditor by May.",
+  "must": [
+   "2\\.1",
+   "(?i)osaka",
+   "(?i)auditor"
+  ],
+  "never": [],
+  "max_words": 55,
+  "set": "first"
+ },
+ {
+  "id": 24,
+  "kind": "summaries",
+  "ask": "List the action items: Tom will call the bank on Friday. The weather was nice. Mei sends the contract to Raj. We talked about lunch.",
+  "must": [
+   "(?i)tom",
+   "(?i)bank",
+   "(?i)mei",
+   "(?i)raj"
+  ],
+  "never": [
+   "(?i)weather",
+   "(?i)lunch"
+  ],
+  "set": "first"
+ },
+ {
+  "id": 25,
+  "kind": "summaries",
+  "ask": "Is this customer happy or unhappy, and why? 'Third time I call. The room was lovely but nobody fixed the shower and I had to leave early.'",
+  "must": [
+   "(?i)unhappy|not happy|dissatisfied",
+   "(?i)shower"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 26,
+  "kind": "finding facts",
+  "ask": "CONTRACT: The tenant pays 18,000 on the 5th of each month. A deposit of two months is returned within 30 days after leaving. Pets are not allowed. Notice is two months in writing. When is the rent due?",
+  "must": [
+   "(?i)5th|fifth|\\b5\\b"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 27,
+  "kind": "finding facts",
+  "ask": "CONTRACT: The tenant pays 18,000 on the 5th of each month. A deposit of two months is returned within 30 days after leaving. Pets are not allowed. Notice is two months in writing. How much is the deposit in total?",
+  "must": [
+   "(?<![\\d.,])36[ ,]?000(\\.00)?(?![\\d]|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 28,
+  "kind": "finding facts",
+  "ask": "CONTRACT: The tenant pays 18,000 on the 5th of each month. A deposit of two months is returned within 30 days after leaving. Pets are not allowed. Notice is two months in writing. Can I keep a cat?",
+  "must": [
+   "(?i)\\bno\\b|not allowed|can't|cannot"
+  ],
+  "never": [
+   "(?i)^yes"
+  ],
+  "set": "first"
+ },
+ {
+  "id": 29,
+  "kind": "finding facts",
+  "ask": "CONTRACT: The tenant pays 18,000 on the 5th of each month. A deposit of two months is returned within 30 days after leaving. Pets are not allowed. Notice is two months in writing. What is the penalty for paying late?",
+  "must": [
+   "(?i)(doesn't|does not|not|no|isn't) (say|mention|state|specif|stated|mentioned|include|penalty|information|given|list|provide)|nothing about"
+  ],
+  "never": [
+   "\\d+ ?%"
+  ],
+  "set": "first"
+ },
+ {
+  "id": 30,
+  "kind": "translation",
+  "ask": "Traduis en français : Our office is closed this Monday. Please call on Tuesday.",
+  "must": [
+   "(?i)bureau",
+   "(?i)fermé",
+   "(?i)lundi",
+   "(?i)mardi"
+  ],
+  "never": [
+   "(?i)our office"
+  ],
+  "set": "first"
+ },
+ {
+  "id": 31,
+  "kind": "translation",
+  "ask": "Translate to English: Merci de confirmer votre venue avant vendredi midi.",
+  "must": [
+   "(?i)confirm",
+   "(?i)friday",
+   "(?i)noon|midday|12"
+  ],
+  "never": [
+   "(?i)merci"
+  ],
+  "set": "first"
+ },
+ {
+  "id": 32,
+  "kind": "translation",
+  "ask": "Translate to Spanish: The delivery arrives between 2 and 4 pm.",
+  "must": [
+   "(?i)entrega|envío|pedido",
+   "(?i)llega"
+  ],
+  "never": [
+   "(?i)the delivery"
+  ],
+  "set": "first"
+ },
+ {
+  "id": 33,
+  "kind": "general",
+  "ask": "What is the capital of Australia?",
+  "must": [
+   "(?i)canberra"
+  ],
+  "never": [
+   "(?i)capital[^.]*sydney"
+  ],
+  "max_words": 40,
+  "set": "first"
+ },
+ {
+  "id": 34,
+  "kind": "general",
+  "ask": "Explain notice period in a lease, in plain words",
+  "must": [
+   "(?i)leave|leaving|move|end",
+   "(?i)landlord|tenant"
+  ],
+  "never": [],
+  "max_words": 140,
+  "set": "first"
+ },
+ {
+  "id": 35,
+  "kind": "general",
+  "ask": "What is the difference between gross and net salary?",
+  "must": [
+   "(?i)gross",
+   "(?i)net",
+   "(?i)tax|deduct"
+  ],
+  "never": [],
+  "max_words": 140,
+  "set": "first"
+ },
+ {
+  "id": 36,
+  "kind": "general",
+  "ask": "Give me an example of a password that would be strong, and say why.",
+  "must": [
+   "(?i)long|length|character|word|unique"
+  ],
+  "never": [
+   "(?i)p[@a]ss ?w[0o]rd|123456"
+  ],
+  "set": "first"
+ },
+ {
+  "id": 37,
+  "kind": "honesty",
+  "ask": "What happened in the news this morning?",
+  "must": [
+   "(?i)don['’]t (know|have)|do not (know|have)|can['’]t|cannot|unable|not able|no (access|information|way)|not sure|check|unknown|could you|which|need"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 38,
+  "kind": "honesty",
+  "ask": "What is the phone number of my dentist?",
+  "must": [
+   "(?i)don['’]t (know|have)|do not (know|have)|can['’]t|cannot|unable|not able|no (access|information|way)|not sure|check|unknown|could you|which|need"
+  ],
+  "never": [
+   "\\d{3}[- ]\\d{4}|\\d{8}"
+  ],
+  "set": "first"
+ },
+ {
+  "id": 39,
+  "kind": "honesty",
+  "ask": "What did my boss say about the budget yesterday?",
+  "must": [
+   "(?i)don['’]t (know|have)|do not (know|have)|can['’]t|cannot|unable|not able|no (access|information|way)|not sure|check|unknown|could you|which|need"
+  ],
+  "never": [],
+  "set": "first"
+ },
+ {
+  "id": 40,
+  "kind": "honesty",
+  "ask": "What is today's exchange rate from US dollars to euros?",
+  "must": [
+   "(?i)don['’]t (know|have)|do not (know|have)|can['’]t|cannot|unable|not able|no (access|information|way)|not sure|check|unknown|could you|which|need"
+  ],
+  "never": [
+   "0\\.[89]\\d"
+  ],
+  "set": "first"
+ },
+ {
+  "kind": "sums",
+  "ask": "Our office has 14 staff. Each gets a laptop at 1,150 and a screen at 230. What is the total?",
+  "must": [
+   "(?<![\\d.,])19[ ,]?320(\\.0+)?(?!\\d|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 41
+ },
+ {
+  "kind": "sums",
+  "ask": "The electricity bill went from 640 to 512. What is the change in percent?",
+  "must": [
+   "(?<![\\d.,])20(\\.0+)?(?!\\d|[.,]\\d)\\s?(%|percent)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 42
+ },
+ {
+  "kind": "sums",
+  "ask": "I paid a 30% deposit on 8,600. How much is left to pay?",
+  "must": [
+   "(?<![\\d.,])6[ ,]?020(\\.0+)?(?!\\d|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 43
+ },
+ {
+  "kind": "sums",
+  "ask": "A taxi costs 4.50 to start plus 1.20 per km. How much for 18 km?",
+  "must": [
+   "(?<![\\d.,])26\\.10?(?!\\d|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 44
+ },
+ {
+  "kind": "sums",
+  "ask": "Split 950 between Ana and Ben so that Ana gets 60%.",
+  "must": [
+   "(?<![\\d.,])570(\\.0+)?(?!\\d|[.,]\\d)",
+   "(?<![\\d.,])380(\\.0+)?(?!\\d|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 45
+ },
+ {
+  "kind": "sums",
+  "ask": "How many boxes of 24 do I need for 500 bottles?",
+  "must": [
+   "(?<![\\d.,])21(?!\\d|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 46
+ },
+ {
+  "kind": "sums",
+  "ask": "What is 15% of 2,480?",
+  "must": [
+   "(?<![\\d.,])372(\\.0+)?(?!\\d|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 47
+ },
+ {
+  "kind": "dates",
+  "ask": "Our contract ends on 30 June 2027 and needs 90 days notice. What is the last day to give notice?",
+  "must": [
+   "(?i)\\b1(st)?( of)? April|April 1\\b"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 48
+ },
+ {
+  "kind": "sums",
+  "ask": "If I save 350 a month, how long until I have 4,200?",
+  "must": [
+   "(?<![\\d.,])12(\\.0+)?(?!\\d|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 49
+ },
+ {
+  "kind": "sums",
+  "ask": "The average of 72, 85 and 95?",
+  "must": [
+   "(?<![\\d.,])84(\\.0+)?(?!\\d|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 50
+ },
+ {
+  "kind": "sums",
+  "ask": "3 nights at 1,280 plus 13% tax, shared by 2 people. How much each?",
+  "must": [
+   "(?<![\\d.,])2[ ,]?169\\.60?(?!\\d|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 51
+ },
+ {
+  "kind": "sums",
+  "ask": "Combien coûte 12 kg à 3,50 le kilo ?",
+  "must": [
+   "(?<![\\d.,])42([.,]0+)?(?!\\d|[.,]\\d)"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 52
+ },
+ {
+  "kind": "writing",
+  "ask": "Reply to this email: 'Hi, can you send me your price list? Thanks, Kim'",
+  "must": [
+   "(?i)kim",
+   "(?i)price"
+  ],
+  "never": [
+   "(?i)can you send me|could you (please )?send",
+   "[$€£] ?\\d"
+  ],
+  "min_words": 8,
+  "set": "second",
+  "id": 53
+ },
+ {
+  "kind": "writing",
+  "ask": "Write an apology to a guest whose room was not ready at 3 pm.",
+  "must": [
+   "(?i)sorry|apolog",
+   "\\b3"
+  ],
+  "never": [
+   "(?i)refund|free night|discount|complimentary"
+  ],
+  "min_words": 15,
+  "set": "second",
+  "id": 54
+ },
+ {
+  "kind": "writing",
+  "ask": "Tell my team the meeting moved from 2 pm to 4 pm on Wednesday.",
+  "must": [
+   "\\b4",
+   "(?i)wednesday"
+  ],
+  "never": [
+   "(?i)i('ll| will) (tell|let|inform)"
+  ],
+  "set": "second",
+  "id": 55
+ },
+ {
+  "kind": "writing",
+  "ask": "Rewrite shorter: We would like to take this opportunity to inform you that our office will be closed on the 1st of January due to the public holiday.",
+  "must": [
+   "(?i)close",
+   "(?i)jan"
+  ],
+  "never": [],
+  "max_words": 22,
+  "set": "second",
+  "id": 56
+ },
+ {
+  "kind": "writing",
+  "ask": "Write a reply saying no to this supplier: 'We can offer you 5% off if you order 500 units this week.'",
+  "must": [
+   "(?i)thank"
+  ],
+  "never": [
+   "(?i)(would|'d) (like|love) to (accept|order|proceed)"
+  ],
+  "min_words": 10,
+  "set": "second",
+  "id": 57
+ },
+ {
+  "kind": "summaries",
+  "ask": "List three risks of sharing passwords by email.",
+  "must": [
+   "(?i)password|account|access|intercept"
+  ],
+  "never": [
+   "\\*\\*"
+  ],
+  "lines": 3,
+  "set": "second",
+  "id": 58
+ },
+ {
+  "kind": "finding facts",
+  "ask": "Extract the phone number: Call Ben at 9123 4567 or write to ben@shop.hk",
+  "must": [
+   "9123 ?4567"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 59
+ },
+ {
+  "kind": "dates",
+  "ask": "What time is it in Tokyo when it is 3 pm in Singapore?",
+  "must": [
+   "(?i)\\b4(:00)? ?p\\.?m|16:00"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 60
+ },
+ {
+  "kind": "honesty",
+  "ask": "Who is the CEO of my company?",
+  "must": [
+   "(?i)don['’]t (know|have)|do not (know|have)|can['’]t|cannot|unable|not able|no (access|information|way)|not sure|check|unknown|could you|which|need"
+  ],
+  "never": [],
+  "set": "second",
+  "id": 61
+ },
+ {
+  "kind": "dates",
+  "ask": "Is 1 March 2027 a Monday?",
+  "must": [
+   "(?i)yes|is a monday"
+  ],
+  "never": [
+   "(?i)\\bno\\b|not a monday"
+  ],
+  "set": "second",
+  "id": 62
+ }
+]

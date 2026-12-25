@@ -71,6 +71,7 @@ nav{padding:4px 8px;flex:0 1 auto;min-height:0;overflow-y:auto}
 .thread:hover .more,.more:focus-visible,.more[aria-expanded=true]{opacity:1}
 .busy{width:7px;height:7px;border-radius:50%;background:var(--link);flex:none;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.3}}
+.face{width:22px;height:22px;flex:none;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:600;margin-left:-3px}.face svg{width:13px;height:13px}.face.big{width:52px;height:52px;font-size:22px;margin:0}.face.big svg{width:24px;height:24px}.who{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:26px}.who .nm{font-size:20px;font-weight:600;letter-spacing:-.01em}.hush{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .side-foot{flex:none;border-top:1px solid var(--line);padding:8px}
 
 /* main */
@@ -85,6 +86,7 @@ nav{padding:4px 8px;flex:0 1 auto;min-height:0;overflow-y:auto}
 .btn.pri:hover:not(:disabled){opacity:.88;background:var(--btn)}
 .btn.danger{color:var(--del)}
 #scroll{flex:1;overflow:auto}
+.full{height:100%}.full .page{height:100%;padding:0}.full iframe{display:block;width:100%;height:100%;border:0;background:#fff}
 .col{max-width:752px;margin:0 auto;padding:0 20px}
 #msgs{padding-top:28px;padding-bottom:32px;display:flex;flex-direction:column;gap:22px}
 .u{align-self:flex-end;max-width:82%;background:var(--soft);padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -221,6 +223,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
 #setup .lead{color:var(--ink2);max-width:60ch;margin-bottom:22px}
 .specs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;border-block:1px solid var(--line);padding:14px 0;margin-bottom:26px}
 .specs dt{color:var(--ink2);font-size:12.5px}.specs dd{margin:2px 0 0;font-weight:500}
+.talk{display:flex;flex-direction:column;gap:12px;margin-top:18px}.said{max-width:92%;line-height:1.55}.talkin{margin-top:16px;flex-wrap:nowrap}.pickrow{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.pickrow .btn{white-space:nowrap}
 .specs.su3{grid-template-columns:repeat(3,1fr)}.prog[hidden]{display:none}#su .bad:empty{display:none}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
 .mh h3{font-size:15px;font-weight:600;margin:0}
@@ -265,7 +268,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
     <div class="side-top"><span class="grow">Evolve AI</span><button class="ib" id="sideClose" aria-label="Hide sidebar"></button></div>
     <nav id="nav"></nav>
     <div id="threads"></div>
-    <div class="side-foot"><div class="nrow"><button class="row" id="nodeBtn"></button></div><div class="nrow"><button class="row" id="openSecure"></button></div><div class="nrow"><button class="row" id="openSettings"></button></div></div>
+    <div class="side-foot"><div class="nrow"><button class="row" id="nodeBtn"></button></div><div class="nrow"><button class="row" id="openBrain"></button></div><div class="nrow"><button class="row" id="userBtn" aria-haspopup="menu" aria-expanded="false"></button></div></div>
   </aside>
   <div id="shade"></div>
   <main id="main">
@@ -332,7 +335,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
 'use strict';
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}}};
-const ICON={shield:'M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6zM9 12l2.2 2.2L15.2 10',net:'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 8l-5 8M13 8l5 8M7 18h10',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',book:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',flask:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',cpu:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',info:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 7.6v.4',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0',lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',side:'M4 5h16v14H4zM10 5v14',review:'M4 5h16v14H4zM14 5v14M7 9h4M7 13h3',x:'M6 6l12 12M18 6L6 18',up:'M12 19V5M6 11l6-6 6 6',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',dots:'M5 12h.01M12 12h.01M19 12h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',check:'M5 12l5 5 9-10',code:'M8 7l-5 5 5 5M16 7l5 5-5 5',page:'M4 5h16v14H4zM4 9h16',help:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01',pin:'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'};
+const ICON={updown:'M8 10l4-4 4 4M8 14l4 4 4-4',home:'M4 11l8-7 8 7M6 9.5V20h4.5v-5.5h3V20H18V9.5',brain:'M12 6.5A3 3 0 0 0 6.4 5a3 3 0 0 0-2 4.6 3.2 3.2 0 0 0 .3 5.2A3 3 0 0 0 9 18.9 2.7 2.7 0 0 0 12 17zM12 6.5A3 3 0 0 1 17.6 5a3 3 0 0 1 2 4.6 3.2 3.2 0 0 1-.3 5.2A3 3 0 0 1 15 18.9 2.7 2.7 0 0 1 12 17zM12 6.5V17',shield:'M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6zM9 12l2.2 2.2L15.2 10',net:'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 8l-5 8M13 8l5 8M7 18h10',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',book:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',flask:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',cpu:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',info:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 7.6v.4',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0',lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',side:'M4 5h16v14H4zM10 5v14',review:'M4 5h16v14H4zM14 5v14M7 9h4M7 13h3',x:'M6 6l12 12M18 6L6 18',up:'M12 19V5M6 11l6-6 6 6',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',dots:'M5 12h.01M12 12h.01M19 12h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',check:'M5 12l5 5 9-10',code:'M8 7l-5 5 5 5M16 7l5 5-5 5',page:'M4 5h16v14H4zM4 9h16',help:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01',pin:'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'};
 function icon(n){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',ICON[n]);s.append(p);return s}
 function el(tag,props,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v===true?'':v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
 let toastT;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3200)}
@@ -428,12 +431,12 @@ function prose(text){
 const codeBox=(label,code)=>el('div',{class:'code'},el('header',{},label,el('button',{class:'ib','aria-label':'Copy code',onclick:()=>copy(code)},icon('copy'))),el('pre',{},code));
 
 /* ---------- sidebar ---------- */
-const NAV=[['new','plus','New task'],['search','search','Search'],['docs','folder','Documents'],['intra','shield','Intra Source'],['me','user','About you'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Websites'],['net','net','Team'],['node','cpu','This computer']];
-const HELP={"new": ["Start a fresh conversation. Evolve can answer questions, write, code or build a website.", ["Type what you want in the box at the bottom, then press Enter.", "Choose Chat, Code, Documents or Intra Source under the box.", "Your past tasks stay in the list below the menu."]], "search": ["Find a past task by its title or by words inside it.", ["Click Search, or press the shortcut shown beside it.", "Type a word you remember.", "Click a result to open that task."]], "docs": ["Ask questions about your own files. Evolve reads the folders you choose and shows which file each answer came from.", ["Add a folder.", "Wait until Evolve has read it.", "Choose Documents under the message box and ask."]], "intra": ["Your library of trusted sources. Answers come only from sources a person has approved, with the exact words shown.", ["Add a file, a web page or some text.", "Open it, check it and approve it.", "Choose Intra Source under the message box and ask."]], "me": ["What Evolve remembers about you, so you don't have to repeat yourself.", ["Write something useful, such as your job or the language you prefer.", "Change or delete it at any time.", "It stays on this computer unless you allow it for cloud models."]], "memory": ["Fixes that Evolve has learned while writing code. It uses the tested ones when a similar task comes up.", ["Open a lesson to see the mistake, the fix and its test.", "Lessons marked \"Test passed\" are used by themselves.", "To create a new one, use Evolve loop."]], "run": ["Lets the AI try a coding task, test its own work and correct itself. It's mostly for people who write code.", ["Describe the task.", "Add a test that shows when it is right.", "Turn on learning to keep the fix as a lesson."]], "templates": ["Build a website by describing it. You don't need to write code.", ["Click New website and say what your business does.", "Ask for changes in plain words, such as \"add a menu page\".", "Download the finished site as a ZIP file."]], "net": ["Connect the computers in your office, so everyone gets the same approved answers.", ["Create a team and give the code to a colleague.", "Check that both screens show the same number, then approve.", "Add answers. Your colleagues can suggest more."]], "node": ["Shows how your computer is doing and which AI models are installed.", ["Look at CPU, Memory and Disk. Each has its own explanation.", "Install a model that fits your computer.", "Remove models you don't use to free space."]], "active": ["Your node is Evolve running on this computer. A green dot means it is on and ready.", ["You don't need to do anything when it is green.", "Click it to see your computer and your models."]], "secure": ["Protects Evolve with an access key when you open it from another device. On this computer you don't need one.", ["Click Security to see whether it is on.", "Follow the steps there to turn it on.", "Keep the key private, like a password."]], "settings": ["Change how Evolve looks and works.", ["Choose light or dark.", "Connect a cloud model with your own key, if you want one.", "Restart Evolve here if something seems stuck."]]};
+const NAV=[['home','home','Home'],['new','plus','New task'],['search','search','Search'],['docs','folder','Documents'],['intra','shield','Intra Source'],['me','user','About you'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Websites'],['net','net','Team'],['node','cpu','This computer']];
+const HELP={"user": ["This is you. The menu opens your profile, the screen lock and the settings.", ["Click your name.", "Choose My profile to see or change what Evolve knows about you.", "Your profile stays on this computer. There is no online account."]], "home": ["What Evolve does and how it protects your work, with a short tour.", ["Read the worries people have about AI, and what Evolve does about each.", "Press Watch the tour to see every part in 90 seconds.", "Click Start a task when you are ready."]], "brain": ["The brain is the AI model that answers you. Different brains are good at different work.", ["Tell Evolve what you will use it for, and it suggests one.", "Click Use this, or Install if it isn't on this computer yet.", "You can change it at any time, also under the message box."]], "new": ["Start a fresh conversation. Evolve can answer questions, write, code or build a website.", ["Type what you want in the box at the bottom, then press Enter.", "Choose Chat, Code, Documents or Intra Source under the box.", "Your past tasks stay in the list below the menu."]], "search": ["Find a past task by its title or by words inside it.", ["Click Search, or press the shortcut shown beside it.", "Type a word you remember.", "Click a result to open that task."]], "docs": ["Ask questions about your own files. Evolve reads the folders you choose and shows which file each answer came from.", ["Add a folder.", "Wait until Evolve has read it.", "Choose Documents under the message box and ask."]], "intra": ["Your library of trusted sources. Answers come only from sources a person has approved, with the exact words shown.", ["Add a file, a web page or some text.", "Open it, check it and approve it.", "Choose Intra Source under the message box and ask."]], "me": ["What Evolve remembers about you, so you don't have to repeat yourself.", ["Write something useful, such as your job or the language you prefer.", "Change or delete it at any time.", "It stays on this computer unless you allow it for cloud models."]], "memory": ["Fixes that Evolve has learned while writing code. It uses the tested ones when a similar task comes up.", ["Open a lesson to see the mistake, the fix and its test.", "Lessons marked \"Test passed\" are used by themselves.", "To create a new one, use Evolve loop."]], "run": ["Lets the AI try a coding task, test its own work and correct itself. It's mostly for people who write code.", ["Describe the task.", "Add a test that shows when it is right.", "Turn on learning to keep the fix as a lesson."]], "templates": ["Build a website by describing it. You don't need to write code.", ["Click New website and say what your business does.", "Ask for changes in plain words, such as \"add a menu page\".", "Download the finished site as a ZIP file."]], "net": ["Connect the computers in your office, so everyone gets the same approved answers.", ["Create a team and give the code to a colleague.", "Check that both screens show the same number, then approve.", "Add answers. Your colleagues can suggest more."]], "node": ["Shows how your computer is doing and which AI models are installed.", ["Look at CPU, Memory and Disk. Each has its own explanation.", "Install a model that fits your computer.", "Remove models you don't use to free space."]], "active": ["Your node is Evolve running on this computer. A green dot means it is on and ready.", ["You don't need to do anything when it is green.", "Click it to see your computer and your models."]], "secure": ["Protects Evolve with an access key when you open it from another device. On this computer you don't need one.", ["Click Security to see whether it is on.", "Follow the steps there to turn it on.", "Keep the key private, like a password."]], "settings": ["Change how Evolve looks and works.", ["Choose light or dark.", "Connect a cloud model with your own key, if you want one.", "Restart Evolve here if something seems stuck."]]};
 /* the quiet info icon beside each menu item, and the short explainer it opens */
 const helpBtn=(k,t)=>el('button',{class:'hb','aria-label':'What is '+t+'?','aria-expanded':String(S.help===k),'aria-controls':'help-'+k,onclick:()=>{S.help=S.help===k?null:k;drawNav();drawFootHelp();document.getElementById('help-'+k)?.scrollIntoView({block:'nearest'});document.querySelector(`[aria-controls="help-${k}"]`)?.focus({preventScroll:true})}},icon('info'));
 const helpBox=k=>{const[what,how]=HELP[k];return el('div',{class:'hbox',id:'help-'+k},el('p',{},what),el('ol',{},...how.map(h=>el('li',{},h))))};
-function drawFootHelp(){[['active','nodeBtn','Node'],['secure','openSecure','Security'],['settings','openSettings','Settings']].forEach(([k,id,t])=>{const w=$(id).parentNode;w.querySelector('.hb')?.remove();w.append(helpBtn(k,t));$('help-'+k)?.remove();if(S.help===k)w.after(helpBox(k))})}
+function drawFootHelp(){[['active','nodeBtn','Node'],['brain','openBrain','Brain Selection'],['user','userBtn','your menu']].forEach(([k,id,t])=>{const w=$(id).parentNode;w.querySelector('.hb')?.remove();w.append(helpBtn(k,t));$('help-'+k)?.remove();if(S.help===k)w.after(helpBox(k))})}
 function drawNav(){$('nav').replaceChildren(...NAV.flatMap(([k,i,t])=>[el('div',{class:'nrow'+(S.view===k||(k==='new'&&S.view==='task'&&!S.id)?' on':'')},el('button',{class:'row','aria-current':S.view===k||(k==='new'&&S.view==='task'&&!S.id)?'true':null,onclick:()=>{if(k==='search')return openSearch();k==='new'?newTask():go(k);narrowClose()}},icon(i),el('span',{class:'grow'},t),k==='node'&&S.models.some(m=>m.version==='update'&&!m.has_previous)?el('span',{class:'dot wait',role:'img','aria-label':'Model update available',style:'margin:0 4px'}):null,k==='search'?el('span',{class:'kbd'},/Mac/.test(navigator.platform)?'⌘K':'Ctrl K'):null),helpBtn(k,t)),S.help===k?helpBox(k):null].filter(Boolean)))}
 const parseTs=s=>new Date((s||'').replace(' ','T'));
 function age(s){const m=(Date.now()-parseTs(s))/6e4;if(!(m>=1))return 'now';if(m<60)return Math.floor(m)+'m';if(m<1440)return Math.floor(m/60)+'h';if(m<43200)return Math.floor(m/1440)+'d';return Math.floor(m/43200)+'mo'}
@@ -514,10 +517,10 @@ function draw(toEnd){
   drawNav();drawFootHelp();drawThreads();
   $('dock').hidden=S.view!=='task';$('revBtn').hidden=S.view!=='task'||!S.files.length;
   if(S.view!=='task')return;
-  const v=$('view');
+  const v=$('view');v.className='col';
   if(!S.msgs.length&&!S.id&&S.site&&!S.site.made){v.className='col';v.style.height='';v.replaceChildren(siteForm());return}
   if(!S.msgs.length&&!S.id){
-    const n=store.get('evolve_user_name');
+    const n=myName();
     v.className='col';v.style.height='100%';
     v.replaceChildren(el('div',{id:'empty'},el('h2',{},n?`What should we build, ${n}?`:'What should we build?'),el('div',{},...SUG.map(([i,m,t])=>el('button',{class:'sug',onclick:()=>{if(m==='site')return newSite();setMode(m);$('input').value=t;grow();syncSend();$('input').focus()}},icon(i),t)))));
     return;
@@ -550,6 +553,8 @@ function drawMsg(m){
   if(sources?.[0]?.intra)box.append(proofs(sources));
   else if(sources?.length)box.append(el('div',{class:'srcs'},el('b',{},'From your documents'),...sources.map(s=>el('details',{class:'item'},el('summary',{},el('span',{class:'n'},String(s.n)),el('span',{class:'grow'},s.file),el('span',{class:'muted'},s.place||'')),
     el('div',{class:'in'},el('p',{class:'psg'},s.text),el('button',{class:'btn',onclick:()=>api('/api/docs/open',{id:s.id}).catch(e=>toast(e.message))},'Show the file'))))));
+  if(m.meta?.tip)box.append(tipCard(m));
+  if(m.meta?.calc?.length)box.append(el('div',{class:'srcs'},el('b',{},'Worked out by a calculator'),...m.meta.calc.map(c=>el('p',{class:'muted n',style:'margin:4px 0 0;overflow-wrap:anywhere'},`${c.label}: ${c.calculation} = ${c.result}`))));
   if(m.meta?.team?.length)box.append(el('div',{class:'srcs'},el('b',{},'Approved by your team'),...m.meta.team.map(t=>el('details',{class:'item',open:''},el('summary',{},el('span',{class:'grow'},t.question),el('span',{class:'muted'},t.by||'')),el('div',{class:'in'},el('p',{class:'psg'},t.answer))))));
   if(S.team?.team&&!files.length&&!site&&!sources?.length&&(m.meta?.gap||m.meta?.model!=='Evolve')&&!m.meta?.team?.length&&m===S.msgs.at(-1)||m.shared)box.append(teamCard(m));
   return box;
@@ -711,7 +716,7 @@ async function answer(id,msgs,wait,mode,t0,tpl,site){
       d={reply:e.sources.length?e.reply+'\n\n```evolve-sources\n'+JSON.stringify(e.sources)+'\n```':e.reply,model:cloud?PROV[body.provider]+' (your key)':S.model+' (Local Ollama)'};
     }else d=await api('/api/chat',body);
     if(!known&&!tpl&&!site&&mode!=='docs'&&mode!=='intra'){const said=[...msgs].reverse().find(m=>m.role==='user').text;setTimeout(()=>offerMemory(id,said,done),50)}
-    done={role:'assistant',text:d.reply,meta:{sec:Math.max(1,Math.round((Date.now()-t0)/1000)),model:d.model,lessons:d.lessons,urls:d.fetched_urls,team:d.team,gap:d.gap}};
+    done={role:'assistant',text:d.reply,meta:{sec:Math.max(1,Math.round((Date.now()-t0)/1000)),model:d.model,lessons:d.lessons,urls:d.fetched_urls,team:d.team,gap:d.gap,calc:d.calc,tip:d.tip}};
     api('/api/chats/append',{id,role:'assistant',text:d.reply}).then(loadThreads).catch(()=>toast("The reply couldn't be saved"));
   }catch(e){done={role:'assistant',error:/404/.test(e.message)&&(site||mode==='docs'||mode==='intra')?RESTART:e.message,mode,tpl,site}}
   clearInterval(tick);msgs[msgs.indexOf(wait)]=done;S.busy.delete(id);
@@ -776,8 +781,9 @@ $('grip').onkeydown=e=>{const d={ArrowLeft:40,ArrowRight:-40}[e.key];if(d){e.pre
 
 /* ---------- pages ---------- */
 let pageTimer;
-const PAGES={me:['About you',pMe],docs:['Documents',pDocs],intra:['Intra Source',pIntra],memory:['Lessons',pMemory],run:['Evolve loop',pRun],templates:['Websites',pTemplates],node:['This computer',pNode],net:['Team',pTeam]};
-function go(k){saveDraft();S.view=k;showRev(false);setTitle(PAGES[k][0]);draw();const p=el('div',{class:'page'});$('view').style.height='';$('view').replaceChildren(p);$('scroll').scrollTop=0;PAGES[k][1](p)}
+const PAGES={home:['Home',pHome],profile:['My profile',pProfile],me:['About you',pMe],docs:['Documents',pDocs],intra:['Intra Source',pIntra],memory:['Lessons',pMemory],run:['Evolve loop',pRun],templates:['Websites',pTemplates],node:['This computer',pNode],brain:['Brain Selection',pBrain],net:['Team',pTeam]};
+const openPage=k=>go(k);
+function go(k){saveDraft();S.view=k;showRev(false);setTitle(PAGES[k][0]);draw();const p=el('div',{class:'page'});$('view').className=k==='home'?'full':'col';$('view').style.height='';$('view').replaceChildren(p);$('scroll').scrollTop=0;PAGES[k][1](p)}
 const day=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
 /* the proof under an Intra Source answer: the source's own words, always visible */
 function proofs(list){
@@ -793,6 +799,9 @@ async function intraReady(){
   catch(e){toast(/404/.test(e.message)?RESTART:e.message);return false}
   return true;
 }
+/* the website's home page, inside the app */
+function pHome(p){p.append(el('iframe',{src:'/home/',title:'Evolve AI home page'}))}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='evolve:new-task'&&S.view==='home')newTask()});
 async function pIntra(p){
   p.append(el('h2',{},'Intra Source'),el('p',{},'Your trusted library. Add your rules, contracts, rates or web pages, and approve them. Answers then come only from here, with the exact words shown. If your sources do not say it, Evolve tells you.'));
   const msg=el('p',{role:'status',class:'muted',style:'min-height:20px;margin-top:8px'}),box=el('div'),btn=(t,f,c='',x={})=>el('button',{type:'button',class:'btn '+c,style:'width:auto',onclick:f,...x},t);let last='',busy=false,D=null;
@@ -945,7 +954,7 @@ const EXPLAIN=(()=>{
         [['You have enough.',(pc>70&&d?.mac?'The bar looks full, but that is normal: a Mac uses spare memory to keep apps quick.':`About ${free} GB is free.`)],['Getting tight.','Your computer is starting to make room, so things may slow down.'],['Almost full.','This is probably why things feel slow.']][lvl],
         [held?`${list(L.map(m=>nice(m.name)))} ${L.length>1?'are':'is'} loaded and ${L.length>1?'take':'takes'} about ${held.toFixed(1)} GB. Ollama lets go by itself after a few minutes without questions, or you can do it now.`:null,
           top.length?`Using the most: ${list(top.map(a=>`${a.name} (about ${a.gb} GB)`))}. ${lvl?'Quit one of them, or close browser tabs you no longer read.':'Closing one gives Evolve more room.'}`:null,
-          smaller&&smaller.id!==S.model?`Choose a smaller model below, such as ${smaller.name}. It needs less memory and answers faster.`:null,
+          smaller&&smaller.id!==S.model?`Choose a smaller model, such as ${smaller.name}, in Brain Selection. It needs less memory and answers faster.`:null,
           d?.swap_gb>=(lvl?2:8)?`Your computer is borrowing ${d.swap_gb} GB from the disk because memory ran out earlier. A restart clears that.`:null,
           hw?.apple_silicon?`Memory can't be added to this Mac later. With ${Math.round(r.ram_total_gb)} GB, models up to about ${Math.floor((r.ram_total_gb*.75-1)/1.1)} GB run well.`:null],
         [b,d?.mac&&d.here?go('Open Activity Monitor','activity'):null]);
@@ -958,12 +967,12 @@ const EXPLAIN=(()=>{
           ...no.map(m=>`${nice(m.name)} takes ${Math.round(m.size_gb)} GB and is too big for this computer's memory. Removing it is the easiest way to win space.`),
           lvl?'Empty the Trash and look through Downloads. Old videos and installers are often the largest files.':null,
           !no.length&&!lvl?'Nothing needs changing.':null],
-        [no.length?el('button',{class:'btn pri',onclick:()=>{const b=document.querySelector(`[data-k="${CSS.escape(no[0].name)}rm"]`);if(b){b.scrollIntoView({block:'center'});b.focus()}}},'Show me '+nice(no[0].name)):null,d?.mac&&d.here?go('Open storage settings','storage'):null]);
+        [no.length?el('button',{class:'btn pri',onclick:()=>{openPage('brain');setTimeout(()=>{const b=document.querySelector(`[data-k="${CSS.escape(no[0].name)}rm"]`);if(b){b.scrollIntoView({block:'center'});b.focus()}},900)}},'Show me '+nice(no[0].name)):null,d?.mac&&d.here?go('Open storage settings','storage'):null]);
     }};
 })();
 async function pNode(p){
   const live=el('div'),R={};let res=null,det=null,open='';
-  p.append(el('h2',{},'This computer'),el('p',{},'How hard your computer is working, and which AI models it has. Click the i for a simple explanation and tips.'),live);
+  p.append(el('h2',{},'This computer'),el('p',{},'How hard your computer is working. Click the i for a simple explanation and tips.'),live);
   for(const[k,t]of[['cpu','CPU'],['ram','Memory'],['disk','Disk']]){
     const bar=el('b',{}),val=el('span',{}),box=el('div',{class:'explain',id:'ex-'+k,hidden:true});
     const btn=el('button',{class:'ib why','aria-label':'What is '+t+'?','aria-expanded':'false','aria-controls':'ex-'+k,title:'What does this mean?',onclick:()=>{open=open===k?'':k;for(const[x,o]of Object.entries(R)){o.box.hidden=x!==open;o.btn.setAttribute('aria-expanded',String(x===open))}if(open){R[k].key='';explain();look()}}},icon('info'));
@@ -978,7 +987,8 @@ async function pNode(p){
   await meters();clearInterval(pageTimer);pageTimer=setInterval(()=>p.isConnected?meters():clearInterval(pageTimer),3000);
   const table=(h,rows)=>el('div',{class:'tw'},el('table',{},el('thead',{},el('tr',{},...h.map(x=>el('th',{},x)))),el('tbody',{},...rows.map(r=>el('tr',{},...r.map(x=>el('td',{class:'n'},String(x))))))));
   if(S.node)p.append(el('h3',{},'Your node'),S.node.active?el('p',{},'Active since '+new Date(S.node.activated_at).toLocaleDateString()+'. ID ',el('span',{class:'mono',style:'overflow-wrap:anywhere'},S.node.node_id)):el('button',{class:'btn pri',onclick:openSetup},'Activate your node'));
-  try{hw=await api('/api/hardware');p.append(el('div',{style:'margin-top:28px'},modelList()));pollModels()}catch(e){p.append(el('p',{class:'bad'},e.message))}
+  p.append(el('h3',{},'AI models'),el('p',{},'Choose, install and remove them in Brain Selection.'),el('button',{class:'btn',onclick:()=>go('brain')},'Open Brain Selection'));
+  try{hw=await api('/api/hardware')}catch(e){p.append(el('p',{class:'bad'},e.message))}
   try{const a=(await api('/api/divisions')).div5_efficiency.arms;p.append(el('h3',{},'Routing results'),a.length?table(['Option','Runs','Passed','Average time'],a.map(x=>[x.arm_id,x.runs,x.pass_rate_pct+'%',x.avg_latency_sec+' s'])):el('p',{class:'muted'},'No runs yet.'))}catch(e){p.append(el('p',{class:'bad'},e.message))}
 }
 
@@ -1037,6 +1047,15 @@ async function pTeam(p){
   await load();clearInterval(pageTimer);pageTimer=setInterval(()=>{if(!p.isConnected)return clearInterval(pageTimer);if(!addBox.open)load();if(adv.open&&more)more();if(hist.open)drawHist()},4000);
 }
 /* turn a chat reply into a team answer */
+/* a better brain for this kind of question: said once per kind of work, and only when our own test shows it */
+function tipCard(m){
+  const t=m.meta.tip,done=()=>{m.meta.tip=null;redraw()},off=JSON.parse(store.get('evolve_tips_off')||'[]');
+  if(off.includes(t.purpose)||S.model===t.id&&!t.used)return'';
+  const have=S.models.some(x=>x.name===t.id);
+  return el('div',{class:'tcard',style:'margin-top:14px'},el('p',{},t.used?`From now on ${t.name} answers.`:`For ${t.for}, ${t.name} should do better on this computer. ${t.why}`),
+    t.used?null:el('div',{class:'flex',style:'margin-top:10px'},have?el('button',{class:'btn pri',onclick:()=>{setModel(t.id);t.used=true;redraw();const q=[...S.msgs].slice(0,S.msgs.indexOf(m)).reverse().find(x=>x.role==='user');if(q){$('input').value=q.text;$('input').dispatchEvent(new Event('input'));$('input').focus()}}},'Use it and ask again'):el('button',{class:'btn pri',onclick:()=>go('brain')},`Get it (${t.size_gb} GB)`),
+      el('button',{class:'btn',onclick:()=>{store.set('evolve_tips_off',JSON.stringify([...off,t.purpose]));done()}},'No thanks')));
+}
 function teamCard(m){
   if(m.shared)return el('p',{class:'muted',style:'margin-top:10px;font-size:13px'},m.shared);
   if(!m.sharing)return el('button',{class:'btn tbtn',onclick:()=>{m.sharing=true;redraw()}},m.meta?.gap?(S.team.admin?'Add the answer':'Suggest the answer'):S.team.admin?'Save for the team':'Suggest to the team');
@@ -1125,7 +1144,7 @@ function modelList(onChange){
     const extra=S.models.filter(m=>!hw.models.some(x=>x.id===m.name)).map(m=>({id:m.name,name:m.name,family:'Already in Ollama',size_gb:m.size_gb,about:'',rating:null}));
     const notice=S.ollama==='missing'?el('div',{class:'note'},el('p',{},'Models run through Ollama, a free app that isn\'t on this computer yet. Install it, open it, and this page will notice.'),el('a',{class:'btn pri',href:'https://ollama.com/download',target:'_blank',rel:'noopener',style:'text-decoration:none'},'Get Ollama')):
       S.ollama==='stopped'?el('div',{class:'note'},el('p',{},'Ollama is installed but not running.'),el('button',{class:'btn pri','data-k':'start',onclick:()=>act('/api/ollama/start')},'Start Ollama')):null;
-    box.replaceChildren(...[notice,el('div',{class:'mh'},el('h3',{},'Open models'),el('button',{class:'btn','data-k':'all',onclick:()=>{showAll=!showAll;draw()}},showAll?'Hide what won\'t fit':`Show all ${all.length}`)),
+    box.replaceChildren(...[notice,el('div',{class:'mh'},el('h3',{},'Picked for Evolve'),el('button',{class:'btn','data-k':'all',onclick:()=>{showAll=!showAll;draw()}},showAll?'Hide what won\'t fit':`Show all ${all.length}`)),
       el('div',{},...[...extra,...list].map(m=>{
         const j=S.pulls[m.id],run=j&&j.state==='running',on=has(m.id),f=FIT[m.rating],pc=run&&j.total_bytes?Math.floor(100*j.done_bytes/j.total_bytes):0;
         return el('div',{class:'mrow'},
@@ -1139,6 +1158,61 @@ function modelList(onChange){
     onChange&&onChange();
   };
   mLists.add(draw);queueMicrotask(draw);return box;
+}
+/* ---------- brain selection ---------- */
+const USES=[['writing','Emails and writing'],['facts','My documents'],['sums','Numbers and dates'],['translate','Translation'],['code','Code'],['all','A bit of everything']];
+async function getModel(id,after){
+  let c;try{toast('Checking the size');c=await api('/api/brain/check',{model:id})}catch(e){toast(e.message);return}
+  if(c.rating==='no_memory'){toast(`${c.name} is ${c.size_gb} GB. That is too big for this computer's memory.`);return}
+  if(c.rating==='no_disk'){toast(`${c.name} is ${c.size_gb} GB. Free some disk space first.`);return}
+  const ok=await ask(`Install ${c.name}?`,[`This downloads ${c.size_gb} GB, once.`,c.rating==='slow'?'It will answer slowly on this computer.':'',c.tested?'':'We have not tested it with Evolve, so check its answers with care.',c.business?'Its maker sets the rules for using it, so check its licence before using it for business.':'Its licence does not allow business use for free.'].filter(Boolean).join(' '),'Install');
+  if(!ok)return;
+  try{await api('/api/models/install',{model:id});await pollModels();after&&after()}catch(e){toast(e.message)}
+}
+async function pBrain(p){
+  const name=S.node?.name||store.get('evolve_user_name'),talk=el('div',{class:'talk','aria-live':'polite'}),say=(...k)=>{const b=el('div',{class:'said'},...k);talk.append(b);return b},me=t=>talk.append(el('div',{class:'u'},t));
+  p.append(el('h2',{},'Brain Selection'),el('p',{},'The brain is the AI model that answers you. Tell me about your work and I will suggest one.'),talk);
+  const inp=el('input',{class:'inp grow',maxlength:'300','aria-label':'What will you use Evolve for?',placeholder:'For example: I answer guests by email and check leases'}),form=el('form',{class:'flex talkin'},inp,el('button',{class:'btn'},'Send'));
+  const chips=()=>el('div',{class:'flex',style:'margin-top:10px'},...USES.map(([k,t])=>el('button',{type:'button',class:'btn',onclick:()=>tell(k,t)},t)));
+  const card=(m,main)=>{const b=el('div',{class:'pickrow'},el('div',{class:'grow'},el('b',{},m.name),el('div',{class:'muted'},[m.size_gb+' GB',m.tested?'Tested by us':'Not tested by us yet',m.tested?'':m.about].filter(Boolean).join(' · ')))),slot=el('span');b.append(slot);
+    const draw=()=>{if(!b.isConnected&&b.dataset.on)return false;b.dataset.on=1;const have=S.models.some(x=>x.name===m.id),j=S.pulls?.[m.id],run=j?.state==='running';
+      slot.replaceChildren(run?el('span',{class:'muted n'},j.total_bytes?Math.floor(100*j.done_bytes/j.total_bytes)+'%':'Starting'):have?el('button',{class:'btn'+(main&&S.model!==m.id?' pri':''),disabled:S.model===m.id,onclick:()=>{setModel(m.id);draw();toast(m.name+' answers from now on')}},S.model===m.id?'In use':'Use this'):el('button',{class:'btn'+(main?' pri':''),disabled:S.ollama!=='running',onclick:()=>getModel(m.id,draw)},'Install'))};
+    mLists.add(draw);queueMicrotask(draw);return b};
+  async function tell(said,shown){
+    me(shown);inp.value='';let d;try{d=await api('/api/brain/advise',{said})}catch(e){say(e.message);return}
+    if(!d.purpose){say(d.reply,chips());return}
+    store.set('evolve_use',d.purpose);
+    if(d.pick){const using=S.model===d.pick.id;say(`For ${d.for}, ${using?'you already use the best one I have tested for this computer:':'I suggest'} ${d.pick.name}. ${d.why}`,card(d.pick,true))}
+    else say(`I have not found a tested model that runs well here for ${d.for}. The list below shows what fits this computer.`);
+    if(d.extra.length)say(d.extra.length>1?'These are also made for this and fit your computer. We have not tested them yet, so try them if you are curious.':'This one is also made for this and fits your computer. We have not tested it yet, so try it if you are curious.',...d.extra.map(m=>card(m)));
+    if(!d.extra.length&&!d.pick)return;
+    talk.lastChild.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  }
+  form.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(t)tell(t,t)};
+  say(`Hi${name?' '+name:''}. What will you use me for most?`,chips());p.append(form);
+  try{hw=await api('/api/hardware')}catch(e){p.append(el('p',{class:'bad'},e.message));return}
+  await pollModels();
+  p.append(el('div',{style:'margin-top:34px'},modelList()));
+  const lib=el('div',{style:'margin-top:34px'});p.append(lib);
+  try{const d=await api('/api/brain');library(lib,d)}catch(e){lib.append(el('p',{class:'bad'},/404/.test(e.message)?RESTART:e.message))}
+}
+/* every other free model in the Ollama library that can run on a computer */
+function library(box,d){
+  let big=false,more=20;const q=el('input',{class:'inp grow',type:'search','aria-label':'Search all free models',placeholder:'Search, for example gemma, mistral or translation'}),rows=el('div'),foot=el('div',{class:'flex',style:'margin-top:12px'});
+  const tick=el('label',{class:'flex',style:'gap:7px'},el('input',{type:'checkbox',onchange:e=>{big=e.target.checked;draw(true)}}),'Also show what is too big for this computer');
+  const draw=force=>{
+    if(!box.isConnected)return false;
+    const ours=new Set(hw.models.map(m=>m.id)),words=q.value.toLowerCase().split(/\s+/).filter(Boolean),all=d.models.filter(m=>!ours.has(m.id)&&(big||!/^no_/.test(m.rating))&&words.every(w=>(m.name+' '+m.about).toLowerCase().includes(w)));
+    const key=JSON.stringify([S.pulls,S.models.map(m=>m.name),S.model,S.ollama]);if(!force&&rows.dataset.key===key)return;rows.dataset.key=key;
+    rows.replaceChildren(...all.slice(0,more).map(m=>{const j=S.pulls?.[m.id],run=j?.state==='running',have=S.models.some(x=>x.name===m.id),f=FIT[m.rating];
+      return el('div',{class:'mrow'},el('div',{},el('b',{},m.name),el('div',{class:'muted'},[(m.about_size?'About ':'')+m.size_gb+' GB',m.about,m.business?'':'Not free for business'].filter(Boolean).join(' · '))),el('span',{class:'fit '+f[1]},f[0]),
+        el('div',{class:'actn'},run?el('button',{class:'btn',onclick:()=>api('/api/models/cancel',{model:m.id}).then(pollModels)},(j.total_bytes?Math.floor(100*j.done_bytes/j.total_bytes)+'% ':'')+'Cancel'):have?el('button',{class:'btn',disabled:S.model===m.id,onclick:()=>{setModel(m.id);draw(true)}},S.model===m.id?'Selected':'Use this'):el('button',{class:'btn','aria-label':'Install '+m.name,disabled:/^no_/.test(m.rating)||S.ollama!=='running',onclick:()=>getModel(m.id,()=>draw(true))},'Install')),j?.state==='error'&&!have?el('div',{class:'prog bad'},j.error):null)}));
+    if(!all.length)rows.append(el('p',{class:'muted',style:'padding:12px 0'},'Nothing found. Try another word, or show the big ones too.'));
+    foot.replaceChildren(...(all.length>more?[el('button',{class:'btn',onclick:()=>{more+=40;draw(true)}},'Show more')]:[]),el('span',{class:'muted'},`${Math.min(more,all.length)} of ${all.length}`));
+  };
+  q.oninput=()=>{more=20;draw(true)};
+  box.append(el('h3',{},'All free models'),el('p',{class:'muted',style:'margin-bottom:12px'},`From the Ollama library, checked on ${day(d.checked)}. We have not tested these with Evolve. Cloud models are left out, because they are not free and send your messages away.`),el('div',{class:'flex',style:'margin-bottom:12px'},q,tick),rows,foot);
+  mLists.add(()=>draw());draw(true);
 }
 function updateLine(id,act){
   const m=S.models.find(x=>x.name===id),u=(S.ups||{})[id],b=(t,p,k,pri)=>el('button',{class:'btn'+(pri?' pri':''),style:'width:auto','data-k':id+k,onclick:()=>act(p,id)},t);
@@ -1158,8 +1232,10 @@ function updateLine(id,act){
   if(m.version==='unknown')return line("Evolve hasn't tested this version yet.");
   return null;
 }
-function drawNode(){const on=S.node&&S.node.active&&!S.off;$('nodeBtn').replaceChildren(el('span',{style:'width:16px;display:grid'},el('span',{class:'dot '+(on?'on':'wait')})),S.off?'Node offline':on?'Node active':'Activate your node')}
+function drawBrain(){$('openBrain').replaceChildren(icon('brain'),el('span',{class:'grow',style:'white-space:nowrap'},'Brain Selection'))}
+function drawNode(){drawUser();const on=S.node&&S.node.active&&!S.off;$('nodeBtn').replaceChildren(el('span',{style:'width:16px;display:grid'},el('span',{class:'dot '+(on?'on':'wait')})),S.off?'Node offline':on?'Node active':'Activate your node')}
 $('nodeBtn').onclick=()=>{if(S.node?.active){go('node');narrowClose()}else openSetup()};
+$('openBrain').onclick=()=>{go('brain');narrowClose()};
 $('suAgain').onclick=()=>{$('settings').close();openSetup()};
 $('suClose').onclick=()=>closeSetup();
 function closeSetup(){$('setup').hidden=true;$('app').inert=!$('lock').hidden;$('input').focus()}
@@ -1259,6 +1335,7 @@ function hasKey(){return store.get('evolve_byok_key')&&store.get('evolve_byok_pr
 function drawModel(){
   const cloud=S.model.startsWith('cloud:'),out=cloud||isCloudTag(S.model);
   $('modelBtn').replaceChildren(el('span',{class:'ell'},cloud?PROV[store.get('evolve_byok_provider')]+' (your key)':S.model||'Choose a model'),icon('down'));
+  drawBrain();
   $('where').textContent=out?'Cloud: messages leave this computer':S.model?'Local: runs on this computer':'';
 }
 function setModel(m){S.model=m;store.set('evolve_model',m);drawModel()}
@@ -1269,7 +1346,7 @@ function syncModel(){
 }
 const loadModels=pollModels;
 $('modelBtn').onclick=async e=>{const b=e.currentTarget;if(menuBtn===b)return closeMenu();await loadModels();
-  menu(b,[{head:'On this computer'},...(S.models.length?S.models.map(m=>({t:m.name,s:m.size_gb+' GB',on:S.model===m.name,f:()=>setModel(m.name)})):[{t:'Install a model',f:openSetup}]),{t:'Get more models',f:openSetup},{head:'Cloud'},...(hasKey()?[{t:PROV[store.get('evolve_byok_provider')],s:'your key',on:S.model.startsWith('cloud:'),f:()=>setModel('cloud:'+store.get('evolve_byok_provider'))}]:[]),{t:hasKey()?'Change API key':'Add an API key',f:openSettings}])};
+  menu(b,[{head:'On this computer'},...(S.models.length?S.models.map(m=>({t:m.name,s:m.size_gb+' GB',on:S.model===m.name,f:()=>setModel(m.name)})):[{t:'Install a model',f:openSetup}]),{t:'Brain Selection',f:()=>go('brain')},{head:'Cloud'},...(hasKey()?[{t:PROV[store.get('evolve_byok_provider')],s:'your key',on:S.model.startsWith('cloud:'),f:()=>setModel('cloud:'+store.get('evolve_byok_provider'))}]:[]),{t:hasKey()?'Change API key':'Add an API key',f:openSettings}])};
 function setMode(m){S.mode=m;hint();store.set('evolve_code_mode',m==='code'?'1':'0');document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)))}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(S.site||((b.dataset.mode==='docs'||b.dataset.mode==='intra')&&S.tpl))newTask();setMode(b.dataset.mode)});
 function grow(){const t=$('input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,220)+'px'}
@@ -1318,17 +1395,36 @@ $('bgGo').onclick=async()=>{const b=$('bgGo');b.disabled=true;b.textContent='Res
     if(up)return location.reload();toast("Evolve didn't come back. Open the Evolve AI app to start it.")}catch(e){toast(e.message)}
   b.disabled=false;b.textContent='Restart Evolve'};
 function openSettings(){bgState();$('prov').value=store.get('evolve_byok_provider')||'gemini';$('key').value='';keyState();$('name').value=store.get('evolve_user_name');if(!$('settings').open)$('settings').showModal()}
-$('openSettings').onclick=openSettings;
-$('openSecure').onclick=()=>{lockState();$('secure').showModal()};
+/* ---------- you ---------- */
+const myName=()=>{const n=(S.node?.name||store.get('evolve_user_name')||'').trim();return n&&n[0].toUpperCase()+n.slice(1)};
+const face=big=>el('span',{class:'face'+(big?' big':''),'aria-hidden':'true'},myName()?[...myName()][0]:icon('user'));
+function drawUser(){$('userBtn').replaceChildren(face(),el('span',{class:'grow ell'},myName()||'Add your name'),icon('updown'))}
+async function saveName(n){n=n.trim().slice(0,60);store.set('evolve_user_name',n);if(S.node?.active)S.node=await api('/api/node/activate',{name:n});drawUser();if(S.view==='task'&&!S.id)draw()}
+$('userBtn').onclick=e=>{const dark=document.documentElement.dataset.theme==='dark';menu(e.currentTarget,[{t:'My profile',f:()=>{go('profile');narrowClose()}},{t:'Security',s:sec()?'Lock is on':'Lock is off',f:openSecurity},...(sec()?[{t:'Lock now',f:()=>setLock(true)}]:[]),{t:dark?'Light look':'Dark look',f:()=>document.querySelector(`#themes [data-t="${dark?'light':'dark'}"]`).click()},{t:'Settings',f:openSettings}])};
+$('secure').addEventListener('close',()=>{if(S.view==='profile')go('profile')});
+function pProfile(p){
+  const draw=()=>{
+    const row=(t,v,b,f)=>el('div',{class:'mrow',style:'grid-template-columns:minmax(0,1fr) auto'},el('div',{},el('b',{},t),el('div',{class:'muted',style:'overflow-wrap:anywhere'},v)),f?el('button',{class:'btn',style:'width:auto','aria-label':b+': '+t,onclick:f},b):el('span')),n=S.me?.items?.length||0,T=S.team;
+    p.replaceChildren(el('h2',{class:'hush'},'My profile'),
+      el('div',{class:'who'},face(true),el('div',{class:'grow'},el('div',{class:'nm'},myName()||'No name yet'),el('div',{class:'muted'},'Kept on this computer. There is no online account.')),el('button',{class:'btn',onclick:async()=>{const v=await ask('Your name','Evolve uses it to greet you, and your team sees it.','Save',S.node?.name||store.get('evolve_user_name')||'');if(v===null)return;try{await saveName(v);draw();toast('Name saved')}catch(e){toast(e.message)}}},'Change name')),
+      row('What Evolve remembers about you',n?`${n} thing${n>1?'s':''}`:'Nothing yet','Open',()=>go('me')),
+      row('Brain',S.model.startsWith('cloud:')?PROV[store.get('evolve_byok_provider')]+', with your own key':S.model||'None chosen','Change',()=>go('brain')),
+      row('Team',T?.team?`${T.team}, ${T.admin?'you are the admin':'member'}`:'Not in a team','Open',()=>go('net')),
+      row('Screen lock',sec()?'On. Evolve locks after 15 minutes without activity.':'Off','Change',openSecurity),
+      S.node?.active?row('This computer',`Active since ${new Date(S.node.activated_at).toLocaleDateString()}. ID ${S.node.node_id}`,'Open',()=>go('node')):row('This computer','Not active yet','Activate',openSetup));
+  };
+  draw();
+}
+function openSecurity(){lockState();$('secure').showModal()}
 $('keySave').onclick=()=>{const k=$('key').value.trim();if(!k){$('keyMsg').textContent='Paste a key first';return}store.set('evolve_byok_provider',$('prov').value);store.set('evolve_byok_key',k);$('key').value='';keyState();setModel('cloud:'+$('prov').value);suSync&&suSync()};
 $('keyDel').onclick=()=>{store.set('evolve_byok_key','');store.set('evolve_byok_provider','');keyState();loadModels().then(()=>suSync&&suSync())};
-$('nameSave').onclick=()=>{store.set('evolve_user_name',$('name').value.trim());toast('Name saved');if(S.view==='task'&&!S.id)draw()};
+$('nameSave').onclick=()=>saveName($('name').value).then(()=>toast('Name saved'),e=>toast(e.message));
 /* screen lock: same storage as the previous interface, so an existing lock still applies */
 const SEC='evolve_security_v1',FLAG='evolve_security_locked',SEEN='evolve_last_activity',IDLE=9e5;
 const sec=()=>{try{return JSON.parse(store.get(SEC)||'null')}catch{return null}};
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 function setLock(on){store.set(FLAG,on?'1':'0');$('lock').hidden=!on;$('app').inert=on||!$('setup').hidden;if(on){document.querySelectorAll('dialog[open]').forEach(d=>d.close());closeMenu();$('ulMail').focus()}}
-function lockState(){const s=sec();$('lkMail').value=s?s.email:'';$('lkPass').value='';$('lkSave').textContent=s?'Change password':'Turn on lock';$('lkPassT').textContent=s?'New password':'Password';$('lkHead').textContent=s?'Screen lock is on':'Screen lock is off';$('openSecure').replaceChildren(icon('lock'),el('span',{class:'grow'},'Security'),el('span',{class:'age'},s?'On':'Off'));$('lkNow').hidden=$('lkOff').hidden=!s}
+function lockState(){const s=sec();$('lkMail').value=s?s.email:'';$('lkPass').value='';$('lkSave').textContent=s?'Change password':'Turn on lock';$('lkPassT').textContent=s?'New password':'Password';$('lkHead').textContent=s?'Screen lock is on':'Screen lock is off';$('lkNow').hidden=$('lkOff').hidden=!s}
 $('lockForm').onsubmit=async e=>{e.preventDefault();if(!crypto.subtle){toast('Screen lock only works on the computer that runs Evolve');return}const m=$('lkMail').value.trim().toLowerCase(),p=$('lkPass').value;if(!m||!p){toast('Enter an email and password');return}store.set(SEC,JSON.stringify({email:m,passHash:await hash(m+':'+p),created:Date.now()}));store.set(SEEN,String(Date.now()));lockState();toast('Screen lock is on')};
 $('lkNow').onclick=()=>setLock(true);
 $('lkOff').onclick=()=>{store.set(SEC,'');store.set(FLAG,'');lockState();toast('Screen lock is off')};
@@ -1338,7 +1434,7 @@ let lastSeen=0;['pointermove','keydown','pointerdown','wheel'].forEach(v=>addEve
 setInterval(()=>{if(sec()&&$('lock').hidden&&idle())setLock(true)},3e4);
 
 /* ---------- start ---------- */
-$('sideClose').append(icon('side'));$('sideOpen').append(icon('side'));$('revBtn').append(icon('review'));$('revClose').append(icon('x'));$('mic').append(icon('mic'));$('send').append(icon('up'));$('attach').append(icon('plus'));$('openSettings').append(icon('gear'),'Settings');lockState();
+$('sideClose').append(icon('side'));$('sideOpen').append(icon('side'));$('revBtn').append(icon('review'));$('revClose').append(icon('x'));$('mic').append(icon('mic'));$('send').append(icon('up'));$('attach').append(icon('plus'));lockState();
 document.querySelectorAll('[data-close]').forEach(b=>{b.append(icon('x'));b.onclick=()=>b.closest('dialog').close()});
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d&&d.id!=='ask')d.close()}));
 $('sideClose').onclick=()=>setSide(false);$('sideOpen').onclick=()=>setSide(true);$('shade').onclick=()=>setSide(false);
@@ -1347,7 +1443,7 @@ addEventListener('keydown',e=>{if(!$('lock').hidden)return;if($('setup').hidden&
 async function ram(){if(document.hidden||!$('lock').hidden)return;try{const r=await api('/api/resources');$('ram').textContent=`Memory ${Math.round(r.ram_pct)}%`;if(S.off){S.off=false;drawNode()}}catch{$('ram').textContent='';S.off=true;drawNode()}}
 async function start(){
   S.started=true;theme(store.get('evolve_theme'));setMode(S.mode);setSide(!narrow());drawModel();draw();syncSend();
-  drawNode();api('/api/node').then(n=>{S.node=n;drawNode();if(!n.active)openSetup()}).catch(()=>{});
+  drawNode();api('/api/node').then(n=>{S.node=n;drawNode();if(S.view==='task'&&!S.id&&!S.msgs.length&&!$('input').value)draw();if(!n.active)openSetup()}).catch(()=>{});
   loadMe();await loadThreads();loadModels();ram();setInterval(ram,1e4);setInterval(drawThreads,6e4);
   const id=new URLSearchParams(location.search).get('chat')||store.get('evolve_active_chat_id');
   if(id&&!S.id&&S.view==='task'&&S.chats.some(c=>c.id===id))openTask(id);else $('input').focus();

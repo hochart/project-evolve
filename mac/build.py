@@ -19,12 +19,13 @@ PYTHON_URL = ("https://github.com/astral-sh/python-build-standalone/releases/dow
               "cpython-3.13.18%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz")
 PYTHON_SHA256 = "d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8"
 # Named one by one, so a chat, a key or a database in this folder can never end up in the installer.
-FILES = ["app.html", "models.json", "templates.json", "publisher_key.txt", "requirements.txt", "LICENSE"]
-CODE = ["about_me", "chats_store", "computer_info", "docs", "docs_extract", "easy_setup", "efficiency", "evolve_cli", "evolve_mcp",
+FILES = ["app.html", "catalog.json", "models.json", "templates.json", "publisher_key.txt", "requirements.txt", "LICENSE"]
+CODE = ["about_me", "brain", "calc", "chats_store", "computer_info", "docs", "docs_extract", "easy_setup", "efficiency", "evolve_cli", "evolve_mcp",
         "evolve_service", "failure_memory", "intra", "memory_gate", "model_list", "model_updates", "node_server", "node_setup", "p2p",
         "recall_memory", "repo_runner", "router", "runner", "site_builder", "site_design", "sync", "tasks", "team", "template_edit", "verifier"]
 SCRIPTS = ["node_shell.js", "profile_ui.js", "recall_ui.js", "recents_ui.js", "templates_ui.js", "voice_ui.js"]
 FOLDERS = ["icons", "templates", "vendor"]
+HOME = ["index.html", "site.css", "site.js", "cmd.js", "why.js", "tour.js", "icon.png", "schibsted.woff2"]  # the home page inside the app
 
 
 def fetch_python(cache: Path) -> Path:
@@ -58,6 +59,9 @@ def build(out: Path) -> Path:
         shutil.copyfile(ROOT / f, code / f)
     for d in FOLDERS:
         shutil.copytree(ROOT / d, code / d, ignore=shutil.ignore_patterns(".*", "__pycache__"))
+    (code / "site").mkdir()
+    for f in HOME:
+        shutil.copyfile(ROOT / "site" / f, code / "site" / f)
     digest = hashlib.sha256()
     for p in sorted(code.rglob("*")):
         if p.is_file():

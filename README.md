@@ -69,6 +69,18 @@ styles; `site_design.py` draws the page, so an edit can't break the layout. Ever
 holds one HTML file per page plus the pictures, with fonts built in and nothing loaded from the internet. The request form opens the
 visitor's email app. Fonts in `templates/fonts/` use the SIL Open Font License.
 
+## Everyday answers
+Small models are poor at arithmetic, so in chat the model only writes down the calculation. `calc.py` checks that its numbers come from
+the conversation, works it out and shows the working. The model can still set up the wrong calculation, which is why the working is shown.
+
+`python3 tests/office_test.py [model ...]` asks a running Evolve 62 everyday questions and marks the answers with fixed rules.
+`python3 -m pytest tests/test_calc.py` tests the calculator.
+
+## Brain Selection
+The page asks what you will use Evolve for and suggests a model. `brain.py` decides with fixed rules and the results of our own office
+test, which are in `catalog.json`. That file also lists the free models from the Ollama library that run on a personal computer; they can be
+installed, marked as not tested. In a chat, Evolve suggests another model only when that test shows a clear difference.
+
 ## Approved models
 `models.json` lists the models Evolve offers and the exact versions that were tested. Nodes fetch it from `main` once a day
 and accept it only if it is signed by the key in `publisher_key.txt`. Updates are never automatic: the app keeps the old
