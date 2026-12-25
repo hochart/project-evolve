@@ -24,7 +24,7 @@ function os(k){
   $('do').replaceChildren(...(STEPS[k]||[]).map(([t,p,cmd])=>{
     const li=document.createElement('li'),d=document.createElement('div'),h=document.createElement('h3');h.textContent=t;d.append(h);
     if(p){const x=document.createElement('p');x.textContent=p;d.append(x)}
-    if(cmd){const c=document.createElement('div'),code=document.createElement('code'),b=document.createElement('button');c.className='cmd';code.textContent='curl -fsSL '+REPO+' | bash';b.className='btn sm';b.type='button';b.textContent='Copy';
+    if(cmd){const c=document.createElement('div'),code=document.createElement('code'),b=document.createElement('button');c.className='cmd';code.textContent='curl -fsSL '+REPO+' | bash';b.type='button';b.textContent='Copy';
       b.onclick=()=>navigator.clipboard.writeText(code.textContent).then(()=>{b.textContent='Copied'},()=>{getSelection().selectAllChildren(code);b.textContent='Selected'});c.append(code,b);d.append(c)}
     li.append(d);return li}));
   $('note').hidden=!NOTES[k];$('note').textContent=NOTES[k]||'';

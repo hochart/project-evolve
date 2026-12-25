@@ -37,19 +37,20 @@ def config() -> dict:
 def pages(cfg: dict) -> dict:
     html, js = "text/html; charset=utf-8", "text/javascript; charset=utf-8"
     files = {
-        "/": ("index.html", html), "/account": ("account.html", html), "/site.css": ("site.css", "text/css; charset=utf-8"),
-        "/site.js": ("site.js", js), "/account.js": ("account.js", js), "/supabase.js": ("supabase.js", js),
-        "/schibsted.woff2": ("schibsted.woff2", "font/woff2"), "/app.webp": ("app.webp", "image/webp"), "/icon.png": ("icon.png", "image/png"),
+        "/": ("index.html", html), "/account": ("account.html", html), "/install": ("install.html", html), "/site.css": ("site.css", "text/css; charset=utf-8"),
+        "/site.js": ("site.js", js), "/cmd.js": ("cmd.js", js), "/install.js": ("install.js", js), "/account.js": ("account.js", js), "/supabase.js": ("supabase.js", js),
+        "/icon.png": ("icon.png", "image/png"),
     }
     out = {p: ((SITE / f).read_bytes(), kind) for p, (f, kind) in files.items()}
     out["/config.js"] = (f"window.EVOLVE={json.dumps(cfg)};".encode("utf-8"), js)
+    out["/install.sh"] = ((SITE.parent / "install.sh").read_bytes(), "text/plain; charset=utf-8")
     out["/health"] = (b"ok", "text/plain")
     return out
 
 
 def make_handler(cfg: dict):
     served = pages(cfg)
-    policy = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; "
+    policy = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
               f"connect-src {cfg.get('url', chr(39) + 'none' + chr(39))}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 
     class Handler(BaseHTTPRequestHandler):

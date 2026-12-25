@@ -53,12 +53,15 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 #side{width:264px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column}
 .side-off #side{display:none}
 .side-top{display:flex;align-items:center;height:48px;padding:0 8px 0 16px;font-weight:600}
-nav{padding:4px 8px}
+nav{padding:4px 8px;flex:0 1 auto;min-height:0;overflow-y:auto}
+.nrow{display:flex;align-items:center;border-radius:7px}.nrow:hover,.nrow.on{background:var(--hover)}.nrow .row{flex:1;min-width:0;width:auto}.nrow .row:hover,.nrow .row[aria-current=true]{background:none}
+.hb{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:7px;color:var(--ink3);opacity:.6}.hb:hover,.hb[aria-expanded=true],.hb:focus-visible{opacity:1;color:var(--ink)}.hb svg{width:14px;height:14px}
+.hbox{padding:6px 10px 12px 34px;font-size:13px;line-height:1.5;color:var(--ink2);animation:hb .16s ease-out}.hbox ol{margin:7px 0 0;padding-left:16px}.hbox li{margin-top:3px}@keyframes hb{from{opacity:0;transform:translateY(-3px)}}@media(prefers-reduced-motion:reduce){.hbox{animation:none}}
 .row{display:flex;align-items:center;gap:10px;width:100%;min-height:32px;padding:5px 8px;border-radius:7px;text-align:left}
 .row:hover,.row[aria-current=true]{background:var(--hover)}
 .row svg{color:var(--ink2)}
 .kbd{font-size:11.5px;color:var(--ink3)}
-#threads{flex:1;overflow:auto;padding:8px}
+#threads{flex:1 1 0;min-height:84px;overflow:auto;padding:8px}
 .group{font-size:12px;color:var(--ink3);padding:12px 8px 4px}
 .thread{position:relative;display:flex;align-items:center;border-radius:7px}
 .thread:hover,.thread.on{background:var(--hover)}
@@ -68,7 +71,7 @@ nav{padding:4px 8px}
 .thread:hover .more,.more:focus-visible,.more[aria-expanded=true]{opacity:1}
 .busy{width:7px;height:7px;border-radius:50%;background:var(--link);flex:none;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.3}}
-.side-foot{border-top:1px solid var(--line);padding:8px}
+.side-foot{flex:none;border-top:1px solid var(--line);padding:8px}
 
 /* main */
 #main{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -261,7 +264,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
     <div class="side-top"><span class="grow">Evolve AI</span><button class="ib" id="sideClose" aria-label="Hide sidebar"></button></div>
     <nav id="nav"></nav>
     <div id="threads"></div>
-    <div class="side-foot"><button class="row" id="nodeBtn"></button><button class="row" id="openSecure"></button><button class="row" id="openSettings"></button></div>
+    <div class="side-foot"><div class="nrow"><button class="row" id="nodeBtn"></button></div><div class="nrow"><button class="row" id="openSecure"></button></div><div class="nrow"><button class="row" id="openSettings"></button></div></div>
   </aside>
   <div id="shade"></div>
   <main id="main">
@@ -425,7 +428,12 @@ const codeBox=(label,code)=>el('div',{class:'code'},el('header',{},label,el('but
 
 /* ---------- sidebar ---------- */
 const NAV=[['new','plus','New task'],['search','search','Search'],['docs','folder','Documents'],['intra','shield','Intra Source'],['me','user','About you'],['memory','book','Lessons'],['run','flask','Evolve loop'],['templates','grid','Websites'],['net','net','Team'],['node','cpu','This computer']];
-function drawNav(){$('nav').replaceChildren(...NAV.map(([k,i,t])=>el('button',{class:'row','aria-current':S.view===k||(k==='new'&&S.view==='task'&&!S.id)?'true':null,onclick:()=>{if(k==='search')return openSearch();k==='new'?newTask():go(k);narrowClose()}},icon(i),el('span',{class:'grow'},t),k==='node'&&S.models.some(m=>m.version==='update'&&!m.has_previous)?el('span',{class:'dot wait',role:'img','aria-label':'Model update available',style:'margin:0 4px'}):null,k==='search'?el('span',{class:'kbd'},/Mac/.test(navigator.platform)?'⌘K':'Ctrl K'):null)))}
+const HELP={"new": ["Start a fresh conversation. Evolve can answer questions, write, code or build a website.", ["Type what you want in the box at the bottom, then press Enter.", "Choose Chat, Code, Documents or Intra Source under the box.", "Your past tasks stay in the list below the menu."]], "search": ["Find a past task by its title or by words inside it.", ["Click Search, or press the shortcut shown beside it.", "Type a word you remember.", "Click a result to open that task."]], "docs": ["Ask questions about your own files. Evolve reads the folders you choose and shows which file each answer came from.", ["Add a folder.", "Wait until Evolve has read it.", "Choose Documents under the message box and ask."]], "intra": ["Your library of trusted sources. Answers come only from sources a person has approved, with the exact words shown.", ["Add a file, a web page or some text.", "Open it, check it and approve it.", "Choose Intra Source under the message box and ask."]], "me": ["What Evolve remembers about you, so you don't have to repeat yourself.", ["Write something useful, such as your job or the language you prefer.", "Change or delete it at any time.", "It stays on this computer unless you allow it for cloud models."]], "memory": ["Fixes that Evolve has learned while writing code. It uses the tested ones when a similar task comes up.", ["Open a lesson to see the mistake, the fix and its test.", "Lessons marked \"Test passed\" are used by themselves.", "To create a new one, use Evolve loop."]], "run": ["Lets the AI try a coding task, test its own work and correct itself. It's mostly for people who write code.", ["Describe the task.", "Add a test that shows when it is right.", "Turn on learning to keep the fix as a lesson."]], "templates": ["Build a website by describing it. You don't need to write code.", ["Click New website and say what your business does.", "Ask for changes in plain words, such as \"add a menu page\".", "Download the finished site as a ZIP file."]], "net": ["Connect the computers in your office, so everyone gets the same approved answers.", ["Create a team and give the code to a colleague.", "Check that both screens show the same number, then approve.", "Add answers. Your colleagues can suggest more."]], "node": ["Shows how your computer is doing and which AI models are installed.", ["Look at CPU, Memory and Disk. Each has its own explanation.", "Install a model that fits your computer.", "Remove models you don't use to free space."]], "active": ["Your node is Evolve running on this computer. A green dot means it is on and ready.", ["You don't need to do anything when it is green.", "Click it to see your computer and your models."]], "secure": ["Protects Evolve with an access key when you open it from another device. On this computer you don't need one.", ["Click Security to see whether it is on.", "Follow the steps there to turn it on.", "Keep the key private, like a password."]], "settings": ["Change how Evolve looks and works.", ["Choose light or dark.", "Connect a cloud model with your own key, if you want one.", "Restart Evolve here if something seems stuck."]]};
+/* the quiet info icon beside each menu item, and the short explainer it opens */
+const helpBtn=(k,t)=>el('button',{class:'hb','aria-label':'What is '+t+'?','aria-expanded':String(S.help===k),'aria-controls':'help-'+k,onclick:()=>{S.help=S.help===k?null:k;drawNav();drawFootHelp();document.getElementById('help-'+k)?.scrollIntoView({block:'nearest'});document.querySelector(`[aria-controls="help-${k}"]`)?.focus({preventScroll:true})}},icon('info'));
+const helpBox=k=>{const[what,how]=HELP[k];return el('div',{class:'hbox',id:'help-'+k},el('p',{},what),el('ol',{},...how.map(h=>el('li',{},h))))};
+function drawFootHelp(){[['active','nodeBtn','Node'],['secure','openSecure','Security'],['settings','openSettings','Settings']].forEach(([k,id,t])=>{const w=$(id).parentNode;w.querySelector('.hb')?.remove();w.append(helpBtn(k,t));$('help-'+k)?.remove();if(S.help===k)w.after(helpBox(k))})}
+function drawNav(){$('nav').replaceChildren(...NAV.flatMap(([k,i,t])=>[el('div',{class:'nrow'+(S.view===k||(k==='new'&&S.view==='task'&&!S.id)?' on':'')},el('button',{class:'row','aria-current':S.view===k||(k==='new'&&S.view==='task'&&!S.id)?'true':null,onclick:()=>{if(k==='search')return openSearch();k==='new'?newTask():go(k);narrowClose()}},icon(i),el('span',{class:'grow'},t),k==='node'&&S.models.some(m=>m.version==='update'&&!m.has_previous)?el('span',{class:'dot wait',role:'img','aria-label':'Model update available',style:'margin:0 4px'}):null,k==='search'?el('span',{class:'kbd'},/Mac/.test(navigator.platform)?'⌘K':'Ctrl K'):null),helpBtn(k,t)),S.help===k?helpBox(k):null].filter(Boolean)))}
 const parseTs=s=>new Date((s||'').replace(' ','T'));
 function age(s){const m=(Date.now()-parseTs(s))/6e4;if(!(m>=1))return 'now';if(m<60)return Math.floor(m)+'m';if(m<1440)return Math.floor(m/60)+'h';if(m<43200)return Math.floor(m/1440)+'d';return Math.floor(m/43200)+'mo'}
 function drawThreads(){
@@ -502,7 +510,7 @@ function saveDraft(){S.drafts[S.id]=$('input').value}
 function restoreDraft(){$('input').value=S.drafts[S.id]||'';grow();syncSend()}
 const SUG=[['code','code','Write slugify(text) in Python with tests for accents, symbols and empty text'],['page','site','Build a website for my business'],['help','chat','Explain what a race condition is, with a small example']];
 function draw(toEnd){
-  drawNav();drawThreads();
+  drawNav();drawFootHelp();drawThreads();
   $('dock').hidden=S.view!=='task';$('revBtn').hidden=S.view!=='task'||!S.files.length;
   if(S.view!=='task')return;
   const v=$('view');
