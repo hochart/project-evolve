@@ -153,7 +153,7 @@ def main() -> None:
             return
     elif not yes and ask(
             "Use Evolve on this computer?\n\n"
-            "Evolve adds its files to your home folder, starts when you log in, and downloads a free AI model, up to 5 GB. "
+            "Evolve adds its files to your home folder, starts when you log in, and downloads a free AI model, up to 8 GB. "
             "Your chats and files stay on this computer unless you choose otherwise.\n\n"
             "To remove it later, open this installer again.", "Cancel", "Accept and start") != "Accept and start":
         return

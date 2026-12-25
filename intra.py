@@ -34,6 +34,7 @@ from urllib.parse import urldefrag, urljoin, urlparse
 
 import docs
 import docs_extract
+import language
 from node_setup import ollama_url
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -658,7 +659,7 @@ def answer(question: str, history: List[Dict], model: str) -> Dict:
     kept: List[Dict] = []
     if hits:
         shown = "\n\n".join(f"PASSAGE {i} ({h['title']})\n{h['text']}" for i, h in enumerate(hits, 1))
-        points = _json(ANSWER, f"{shown}\n\nQUESTION\n{full}", model, POINTS).get("points")
+        points = _json(ANSWER, f"{shown}\n\nQUESTION\n{full}\n\n{language.rule(full)}", model, POINTS).get("points")
         for p in (points if isinstance(points, list) else [])[:4]:
             if not isinstance(p, dict):
                 continue

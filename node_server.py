@@ -2852,20 +2852,15 @@ def _home_page() -> str:
     page = re.sub(r'<a href="/(?:install|account)">[^<]*</a>', "", page)
     page = page.replace("Put it on your computer today.", "Ready when you are.").replace('<a class="logo" href="/">', '<a class="logo" href="#main">')
     page = re.sub(r'(<a [^>]*href="https://[^"]*")', r'\1 target="_blank" rel="noopener noreferrer"', page)
+    page = page.replace("<body>", '<body data-inside="1">')
     return re.sub(r'(href|src)="/(?!/)', r'\1="/home/', page).replace("</body>", '<script src="/home/start.js"></script></body>')
-
-
-def _ollama_chat(body):
-    req = urllib.request.Request(node_setup.ollama_url() + "/api/chat", data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=300) as resp:
-        return json.loads(resp.read().decode("utf-8"))
 
 
 def _handle_chat_post(payload):
     import json as _json
     import urllib.request as _ureq
     messages = payload.get("messages") or []
-    model = payload.get("model") or "qwen2.5-coder:7b"
+    model = payload.get("model") or "gemma4:12b"
     user_provider = payload.get("provider") or ""
     user_api_key = payload.get("api_key") or ""
     user_model = payload.get("cloud_model") or ""
@@ -2916,15 +2911,9 @@ def _handle_chat_post(payload):
         return 400, {"error": f"Unknown provider: {user_provider}"}
 
     # 2. Local Ollama on this machine
-    ask = {"model": model, "messages": full_messages, "stream": False, "think": False,
-           "options": {"num_ctx": 8192, **({} if code_mode else {"temperature": 0.3})}}
+    ask = {"model": model, "messages": full_messages, "options": {"num_ctx": 8192, **({} if code_mode else {"temperature": 0.3})}}
     try:
-        try:
-            out = _ollama_chat(ask)
-        except _ureq.HTTPError as e:
-            if e.code != 400:
-                raise
-            out = _ollama_chat({k: v for k, v in ask.items() if k != "think"})  # some models refuse "think"
+        out = node_setup.ollama_chat(ask)
         reply = out.get("message", {}).get("content", "").strip()
         if unknown and "UNKNOWN" in reply:
             return 200, {"reply": team.GAP, "model": "Evolve", "gap": True, **extra}

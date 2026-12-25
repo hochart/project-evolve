@@ -8,8 +8,6 @@ import json
 import math
 import operator
 import re
-import urllib.error
-import urllib.request
 from datetime import date, timedelta
 from typing import Dict, List, Optional
 
@@ -144,19 +142,11 @@ def _pretty(calculation: str) -> str:
 
 
 def _ask_model(text: str, before: str, model: str, today: str) -> List[Dict]:
-    from node_setup import ollama_url
+    from node_setup import ollama_chat
     said = (f"EARLIER IN THE CHAT\n{before}\n\n" if before else "") + (f"Today is {today}.\n\n") + f"MESSAGE\n{text}"
-    body = {"model": model, "stream": False, "think": False, "format": SHAPE, "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 500},
+    body = {"model": model, "format": SHAPE, "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 500},
             "messages": [{"role": "system", "content": ASK}, {"role": "user", "content": said}]}
-    for attempt in (body, {k: v for k, v in body.items() if k != "think"}):  # some models refuse "think"
-        try:
-            req = urllib.request.Request(ollama_url() + "/api/chat", data=json.dumps(attempt).encode("utf-8"), headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=90) as r:
-                return json.loads(json.loads(r.read())["message"]["content"])["sums"]
-        except urllib.error.HTTPError as e:
-            if e.code != 400 or "think" not in attempt:
-                raise
-    return []
+    return json.loads(ollama_chat(body, 90)["message"]["content"])["sums"]
 
 
 def for_message(text: str, before: str, model: str, today: Optional[date] = None) -> List[Dict]:

@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 import docs_extract
-from node_setup import ollama_url
+import language
+from node_setup import ollama_chat
 
 BASE_DIR = Path(__file__).resolve().parent
 DB = BASE_DIR / "docs.db"
@@ -283,10 +284,8 @@ def _model(messages: List[Dict], payload: Dict, call_cloud, schema: Optional[Dic
     body = {"model": payload.get("model") or "", "messages": messages, "stream": False, "options": {"temperature": 0, "num_ctx": 16384}}
     if schema:
         body["format"] = schema
-    req = urllib.request.Request(ollama_url() + "/api/chat", data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=600) as resp:
-            text = json.loads(resp.read())["message"]["content"]
+        text = ollama_chat(body, 600)["message"]["content"]
     except urllib.error.HTTPError as e:
         raise ValueError(f"Ollama could not run {body['model']}: {e.read().decode('utf-8', errors='replace')[:200]}") from e
     except OSError as e:
@@ -331,7 +330,7 @@ def ask(payload: Dict, call_cloud) -> Dict:
     if not hits:
         return {"reply": "I couldn't find anything about that in your documents.", "sources": []}
     shown = "\n\n".join(f"[{i}] {h['file']}{', ' + h['place'] if h['place'] else ''}\n{h['text']}" for i, h in enumerate(hits, 1))
-    messages = [{"role": "system", "content": ANSWER}, *history[:-1], {"role": "user", "content": f"PASSAGES\n{shown}\n\nQUESTION\n{question}"}]
+    messages = [{"role": "system", "content": ANSWER}, *history[:-1], {"role": "user", "content": f"PASSAGES\n{shown}\n\nQUESTION\n{question}\n\n{language.rule(question)}"}]
     reply = _model(messages, payload, call_cloud)
     if not reply:
         raise ValueError("The model gave an empty answer. Try again, or choose another model.")

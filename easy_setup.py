@@ -24,7 +24,7 @@ ENGINE_URL = f"https://github.com/ollama/ollama/releases/download/v{ENGINE_VERSI
 ENGINE_SHA256 = "9398294c675959cbe0e01aa87682dc01efd36a38d307eaa7ce1ba4bae040ab3c"
 ENGINE_BYTES = 199_141_603
 ENGINE_DIR = node_setup.BASE_DIR / "engine"
-STARTERS = ("qwen2.5-coder:7b", "qwen3.5:2b", "qwen2.5-coder:1.5b")  # tried in this order, the first that runs well here
+STARTERS = ("gemma4:12b", "qwen2.5-coder:7b", "qwen3.5:2b", "qwen2.5-coder:1.5b")  # tried in this order, the first that runs well here
 
 
 class Stopped(Exception):

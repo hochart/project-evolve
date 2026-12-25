@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import site_design as design
-from node_setup import ollama_url
+from node_setup import ollama_chat
 from template_edit import apply_changes, flatten
 
 SITES = Path(__file__).resolve().parent / "sites"
@@ -231,7 +231,7 @@ def _new_prompt() -> str:
     return f"""You plan a website. Answer only with JSON. A designer has already drawn every section; you choose which ones fit and write the words.
 Sections for "order", in the order they should appear, starting with hero:
 hero, services (what they offer), prices (or a menu), about, steps (how it works), gallery (only with pictures), faq, hours, booking (a request form), contact.
-Use 4 to 6 sections that this business really needs. Fill each section you use. If the person gave prices, use prices.
+Use 4 to 6 sections that this business really needs. Fill each section you use. If the person gave prices, use prices. If they gave opening hours, use hours.
 {_options()}
 Choose the style that suits this business, not a default. Write like the owner talking to one customer. Use a capital letter only at the start of a title and for names.
 hero.title: at most 8 words, something only this business could say. For a bicycle repair shop, good: "{EXAMPLES[0]}". Bad: "Quality Bike Services".
@@ -288,10 +288,8 @@ def _model(system: str, user: str, schema: Dict, payload: Dict, call_cloud) -> D
             raise ValueError(f"Your {provider} API key returned an error: {str(e).replace(key, '[key]')}") from e
     else:
         body = {"model": payload.get("model") or "", "messages": messages, "stream": False, "format": schema, "options": {"temperature": 0.4 if schema is not CHANGES else 0, "num_ctx": 16384}}
-        req = urllib.request.Request(ollama_url() + "/api/chat", data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=600) as resp:
-                raw = json.loads(resp.read())["message"]["content"]
+            raw = ollama_chat(body, 600)["message"]["content"]
         except urllib.error.HTTPError as e:
             raise ValueError(f"Ollama could not run {body['model']}: {e.read().decode('utf-8', errors='replace')[:200]}") from e
         except OSError as e:
@@ -325,7 +323,10 @@ def _made_up_figures(site: Dict, given: str, before: Optional[Dict] = None) -> N
         old = {i[key] for i in before[section]["items"]} if before else set()
         for i in site[section]["items"]:
             numbers = [n.lstrip("0") or "0" for n in re.findall(r"\d+", i[key])]
-            if i[key] not in old and any(n not in {d.lstrip("0") or "0" for d in digits} for n in numbers if n != "0"):
+            said = {int(d) for d in digits if len(d) < 5}
+            if section == "hours":  # "9 to 6" may be written as 9:00 to 18:00
+                said |= {h + 12 for h in said if 1 <= h <= 11} | {h - 12 for h in said if 13 <= h <= 23}
+            if i[key] not in old and any(int(n) not in said for n in numbers if n != "0"):
                 i[key] = ""
         if section == "hours":
             site[section]["items"] = [i for i in site[section]["items"] if i[key]] or [{"day": "", "open": ""}]
@@ -344,6 +345,16 @@ def _price_list(offer: str) -> List[Dict]:
             if name:
                 out.append({"name": name[:1].upper() + name[1:120], "text": "", "price": m.group().strip()})
     return out[:40]
+
+
+_DAY = r"(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|every ?day|daily|week ?days|week ?ends?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|tous les jours)\b"
+_TIME = r"\d{1,2}(?:[:.h]\d{2}|h)?(?: ?[ap]\.?m\b\.?)?"
+HOURS = re.compile(rf"(?P<day>\b{_DAY}(?:(?: ?(?:to|through|until|and|-|–|,|au|et|à) ?){_DAY})*)[ ,:]*(?:(?:from|de|open|between) )?(?P<open>\b{_TIME} ?(?:to|until|till|and|-|–|à) ?{_TIME})", re.I)
+
+
+def _opening_hours(request: str) -> List[Dict]:
+    """Read "Tuesday to Saturday, 9 to 6", so stated opening hours are never left out."""
+    return [{"day": m["day"][:1].upper() + m["day"][1:], "open": m["open"]} for m in HOURS.finditer(request)][:10]
 
 
 def _no_new_numbers(text: str, digits: set) -> str:
@@ -378,6 +389,13 @@ def _ground(site: Dict, request: str, known: Dict, pictures: List[str]) -> Dict:
     for holder in (site["hero"], site["about"], *site["gallery"]["items"]):
         if holder["image"] not in pictures:
             holder["image"] = ""
+    stated = _opening_hours(request)
+    if stated and not any(i["day"] and i["open"] for i in site["hours"]["items"]):
+        site["hours"]["items"] = stated
+        site["hours"]["title"] = site["hours"]["title"] or ("Opening hours" if site["lang"].startswith("en") else "Horaires" if site["lang"].startswith("fr") else "")
+    if any(i["day"] and i["open"] for i in site["hours"]["items"]) and "hours" not in site["order"]:
+        at = next((n for n, x in enumerate(site["order"]) if x in ("booking", "contact")), len(site["order"]))
+        site["order"].insert(at, "hours")
     priced = _price_list(str(known.get("offer") or request))
     if priced:
         same = lambda a, b: bool(set(re.findall(r"\w{4,}", a.lower())) & set(re.findall(r"\w{4,}", b.lower())))

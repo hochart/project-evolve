@@ -207,17 +207,19 @@
  },
  "not_for_business": ["command-a", "command-r-plus", "command-r", "command-r7b", "command-r7b-arabic", "aya-expanse", "aya", "codestral", "mistral-large"],
  "office_test": {
-  "qwen2.5-coder:7b": {"writing": [9, 13], "facts": [18, 19], "sums": [26, 27], "translate": [3, 3]},
-  "qwen2.5-coder:14b": {"writing": [10, 13], "facts": [17, 19], "sums": [25, 27], "translate": [3, 3]},
-  "qwen3.5:2b": {"writing": [9, 13], "facts": [14, 19], "sums": [18, 27], "translate": [3, 3]}
+  "gemma4:12b": {"writing": [13, 13], "facts": [19, 19], "sums": [26, 27], "translate": [3, 3], "code": [10, 10], "seconds": 1.9},
+  "granite4.2:8b": {"writing": [12, 13], "facts": [17, 19], "sums": [26, 27], "translate": [3, 3], "code": [4, 10], "seconds": 4.2},
+  "qwen2.5-coder:7b": {"writing": [9, 13], "facts": [18, 19], "sums": [26, 27], "translate": [3, 3], "code": [7, 10], "seconds": 2.3},
+  "qwen2.5-coder:14b": {"writing": [10, 13], "facts": [17, 19], "sums": [25, 27], "translate": [3, 3], "seconds": 5.6},
+  "ministral-3:8b": {"writing": [10, 13], "facts": [17, 19], "sums": [21, 27], "translate": [3, 3], "seconds": 3.7},
+  "qwen3.5:2b": {"writing": [9, 13], "facts": [14, 19], "sums": [18, 27], "translate": [3, 3], "seconds": 1.0}
  },
- "code_order": ["qwen2.5-coder:14b", "qwen2.5-coder:7b", "qwen2.5-coder:1.5b"],
  "worth_trying": {
-  "writing": ["ministral-3:8b", "gemma4:12b", "ministral-3:3b"],
-  "facts": ["granite4.2:8b", "gemma4:12b", "granite4.2:3b"],
-  "sums": ["ministral-3:8b", "granite4.2:3b"],
-  "translate": ["translategemma:12b", "translategemma:4b", "ministral-3:8b"],
+  "writing": ["qwen3.8:27b", "ministral-3:14b", "granite4.2:3b"],
+  "facts": ["ministral-3:14b", "granite4.2:3b"],
+  "sums": ["ministral-3:14b", "granite4.2:3b"],
+  "translate": ["translategemma:12b", "translategemma:4b"],
   "code": ["mimo-v2.6:9b", "qwen3.8:27b"],
-  "all": ["gemma4:12b", "ministral-3:8b", "granite4.2:3b"]
+  "all": ["qwen3.8:27b", "bonsai-2:9b", "granite4.2:3b"]
  }
 }

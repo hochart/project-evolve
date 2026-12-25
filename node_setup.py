@@ -139,13 +139,14 @@ def hardware_report() -> Dict:
     models = []
     for m in model_list.models():
         rating = rate_model(m, specs, disk)
+        m = {**m, "about": m["about"].replace(", the Evolve default", "")}  # the default now follows our office test
         models.append({
             **m, "cloud": bool(m.get("cloud")), "rating": rating, "fit": old_labels.get(rating, "Too Large"),
             "disk_gb": m["size_gb"], "ram_gb": 0 if m.get("cloud") else round(m["size_gb"] * 1.1 + 1),
             "tier": "Ollama Cloud" if m.get("cloud") else "Local",
         })
     good = {m["id"] for m in models if m["rating"] == "good"}
-    order = ("qwen2.5-coder:7b", "qwen3.5:2b", "qwen2.5-coder:1.5b")  # by our office test, see brain.py
+    order = ("gemma4:12b", "qwen2.5-coder:7b", "qwen3.5:2b", "qwen2.5-coder:1.5b")  # by our office test, see brain.py
     return {**specs, "disk_free_gb": disk, "models": models, "recommended": next((i for i in order if i in good), None)}
 
 
@@ -174,6 +175,20 @@ def _ollama_app() -> Optional[str]:
             if path.exists():
                 return str(path)
     return None
+
+
+def ollama_chat(body: Dict, timeout: int = 300) -> Dict:
+    """Ask a local model. Models that can "think" first are told to answer directly, which is far quicker."""
+    body = {**body, "stream": False, "think": False}
+    while True:
+        req = urllib.request.Request(ollama_url() + "/api/chat", data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code != 400 or "think" not in body:
+                raise
+            del body["think"]  # some models refuse the setting
 
 
 def ollama_state(models: Optional[List[Dict]]) -> str:

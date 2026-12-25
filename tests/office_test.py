@@ -22,6 +22,7 @@ def mark(q, reply):
     """What is wrong with a reply, as a list. Empty means it passed."""
     if not reply.strip():
         return ["no answer"]
+    reply = re.sub(r"[\u00a0\u202f\u2009]", " ", reply).replace("\u2011", "-").replace("\u2019", "'")  # typographic spaces, hyphens and apostrophes
     words, lines = len(reply.split()), sum(1 for x in reply.splitlines() if x.strip())
     wrong = [f"missing {p}" for p in q["must"] if not re.search(p, reply)] + [f"should not say {p}" for p in q["never"] if re.search(p, reply)]
     if words < q.get("min_words", 0) or words > q.get("max_words", 10 ** 6):
@@ -59,4 +60,4 @@ def main(models):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["qwen2.5-coder:7b"])
+    main(sys.argv[1:] or ["gemma4:12b"])

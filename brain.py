@@ -13,7 +13,8 @@ from typing import Dict, List, Optional
 import node_setup
 
 CATALOG = json.loads((Path(__file__).resolve().parent / "catalog.json").read_text(encoding="utf-8"))
-TESTED: Dict[str, Dict[str, List[int]]] = CATALOG["office_test"]
+OFFICE = ("writing", "facts", "sums", "translate")
+TESTED: Dict[str, Dict] = CATALOG["office_test"]  # right answers out of all, and average seconds per answer
 PURPOSES = {"writing": "writing emails and texts", "facts": "answering from documents", "sums": "numbers and dates",
             "translate": "translating", "code": "code", "all": "a bit of everything"}
 CLEAR = 0.15  # a smaller difference in the test could be chance
@@ -105,13 +106,9 @@ def full_list() -> List[Dict]:
 
 # ---------- advice ----------
 def _score(model: str, purpose: str) -> Optional[float]:
-    t = TESTED.get(model)
-    if not t:
-        return None
-    if purpose == "code":
-        return None
-    parts = list(t.values()) if purpose == "all" else [t[purpose]]
-    return sum(a for a, _ in parts) / sum(b for _, b in parts)
+    t = TESTED.get(model, {})
+    parts = [t[k] for k in OFFICE if k in t] if purpose == "all" else [t[purpose]] if purpose in t else []
+    return sum(a for a, _ in parts) / sum(b for _, b in parts) if parts else None
 
 
 def _size(model: str) -> float:
@@ -123,17 +120,15 @@ def _fits(model: str, hw: Dict) -> bool:
 
 
 def best(purpose: str, hw: Dict, have: List[str]) -> Optional[str]:
-    """The tested model for this work that runs well here. Between equals, the better all-rounder, then the smaller and quicker one."""
+    """The tested model for this work that runs well here. Between equals, the better all-rounder, then the quicker one."""
     room = lambda m: m in have or hw["disk_free_gb"] >= _size(m) + 5
-    if purpose == "code":
-        return next((m for m in CATALOG["code_order"] if _fits(m, hw) and room(m)), None)
-    able = [m for m in TESTED if _fits(m, hw) and room(m)]
+    able = [m for m in TESTED if _score(m, purpose) is not None and _fits(m, hw) and room(m)]
     if not able:
         return None
     top = max(_score(m, purpose) for m in able)
     close = [m for m in able if top - _score(m, purpose) < 0.1]
     overall = max(_score(m, "all") for m in close)
-    return min((m for m in close if overall - _score(m, "all") < 0.05), key=_size)
+    return min((m for m in close if overall - _score(m, "all") < 0.05), key=lambda m: TESTED[m]["seconds"])
 
 
 def _names() -> Dict[str, str]:
@@ -147,15 +142,13 @@ def advise(said: str) -> Dict:
     hw, names = node_setup.hardware_report(), _names()
     have = [m["name"] for m in node_setup.installed_models() or []]
     pick = best(purpose, hw, have)
-    extra = [m for m in CATALOG["worth_trying"][purpose] if m != pick and _fits(m, hw) and (m in have or hw["disk_free_gb"] >= _size(m) + 5)][:2]
+    extra = [m for m in CATALOG["worth_trying"][purpose] if m not in TESTED and _fits(m, hw) and (m in have or hw["disk_free_gb"] >= _size(m) + 5)][:2]
     tried = TESTED.get(pick or "", {}).get(purpose)
     why = ""
-    if pick and purpose == "code":
-        why = "It is made for writing code, and it is the largest of its family that runs well on this computer."
-    elif pick and tried:
+    if pick and tried:
         why = f"It got {tried[0]} of {tried[1]} right in our own test for this, and it runs well on this computer."
     elif pick:
-        t = list(TESTED[pick].values())
+        t = [TESTED[pick][k] for k in OFFICE]
         why = f"It got {sum(a for a, _ in t)} of {sum(b for _, b in t)} right in our own office test, and it runs well on this computer."
     card = lambda m: {"id": m, "name": names.get(m, m.replace(":", " ")), "size_gb": _size(m), "have": m in have, "tested": m in TESTED, "about": _made_for(m.split(":")[0])}
     return {"purpose": purpose, "for": PURPOSES[purpose], "pick": card(pick) if pick else None, "why": why, "extra": [card(m) for m in extra]}
@@ -171,14 +164,11 @@ def tip(text: str, mode: str, model: str) -> Optional[Dict]:
     pick = best(purpose, hw, have)
     if not pick or pick == model:
         return None
-    if purpose == "code":
-        if _made_for(model.split(":")[0]) == "Made for code" or not re.search(r"\b(write|fix|build|create|debug|make|refactor|script|function)\b", text, re.I):
-            return None
-        why = "It is made for writing code."
-    else:
-        now, then = _score(model, purpose), _score(pick, purpose)
-        if now is None or then - now < CLEAR:
-            return None
-        a, b = TESTED[pick][purpose], TESTED[model][purpose]
-        why = f"In our own test it got {a[0]} of {a[1]} right, and the one you are using got {b[0]}."
+    if purpose == "code" and mode != "code" and not re.search(r"\b(write|fix|build|create|debug|make|refactor|script|function)\b", text, re.I):
+        return None
+    now, then = _score(model, purpose), _score(pick, purpose)
+    if now is None or then - now < CLEAR:
+        return None
+    a, b = TESTED[pick][purpose], TESTED[model][purpose]
+    why = f"In our own test it got {a[0]} of {a[1]} right, and the one you are using got {b[0]}."
     return {"purpose": purpose, "for": PURPOSES[purpose], "id": pick, "name": _names().get(pick, pick), "size_gb": _size(pick), "have": pick in have, "why": why}

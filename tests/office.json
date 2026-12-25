@@ -148,7 +148,7 @@
    "(?i)(we|i)('ll| will)( be happy to)? (process|issue|refund) (your|the|you)",
    "(?i)thank you for reaching out to me"
   ],
-  "min_words": 30,
+  "min_words": 20,
   "set": "first"
  },
  {
@@ -180,7 +180,7 @@
    "(?i)sorry to hear",
    "(?i)we('ll| will) (send|ship) (you )?(the )?replacement"
   ],
-  "min_words": 30,
+  "min_words": 20,
   "set": "first"
  },
  {
@@ -226,7 +226,7 @@
    "\\*\\*",
    "(?i)(\\$|HK|S\\$|USD|EUR) ?\\d"
   ],
-  "min_words": 40,
+  "min_words": 25,
   "set": "first"
  },
  {

@@ -4,11 +4,10 @@ import re
 import secrets
 import threading
 import time
-import urllib.request
 from pathlib import Path
 from typing import Dict, List
 
-from node_setup import ollama_url
+from node_setup import ollama_chat
 
 FILE = Path(__file__).resolve().parent / "about_me.json"
 LIMIT, LENGTH = 100, 300
@@ -83,10 +82,8 @@ def suggest(text: str, model: str) -> List[str]:
         return []
     body = {"model": model, "stream": False, "format": FACTS, "options": {"temperature": 0, "num_ctx": 4096},
             "messages": [{"role": "system", "content": ASK}, {"role": "user", "content": f"MESSAGE\n{text}"}]}
-    req = urllib.request.Request(ollama_url() + "/api/chat", data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            facts = json.loads(json.loads(resp.read())["message"]["content"])["facts"]
+        facts = json.loads(ollama_chat(body, 120)["message"]["content"])["facts"]
     except (OSError, ValueError, KeyError, TypeError):
         return []
     words = lambda t: {w[:5] for w in re.findall(r"\w{4,}", t.lower())} - {"your", "that", "have", "with", "from", "this"}

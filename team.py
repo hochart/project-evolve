@@ -731,21 +731,13 @@ def lookup(question: str, before: str, model: str) -> List[Dict]:
 
 
 def _pick(good: List[Dict], question: str, before: str, model: str) -> List[Dict]:
-    from node_setup import ollama_url
+    from node_setup import ollama_chat
     listed = "\n".join(f"{i}. {b['question']} ({' '.join(b['answer'].split())[:300]})" for i, b in enumerate(good, 1))
-    body = {"model": model, "stream": False, "think": False, "format": PICK, "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 60},
+    body = {"model": model, "format": PICK, "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 60},
             "messages": [{"role": "system", "content": PICK_ASK},
                          {"role": "user", "content": f"APPROVED ANSWERS\n{listed}\n\n" + (f"EARLIER MESSAGE\n{before[:400]}\n\n" if before else "") + f"MESSAGE\n{question}"}]}
-    for attempt in (body, {k: v for k, v in body.items() if k != "think"}):  # some models refuse "think"
-        try:
-            req = urllib.request.Request(ollama_url() + "/api/chat", data=json.dumps(attempt).encode("utf-8"), headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                numbers = json.loads(json.loads(r.read())["message"]["content"])["numbers"]
-            return [good[n - 1] for n in dict.fromkeys(numbers) if isinstance(n, int) and 1 <= n <= len(good)][:2]
-        except urllib.error.HTTPError as e:
-            if e.code != 400 or "think" not in attempt:
-                raise
-    return []
+    numbers = json.loads(ollama_chat(body, 60)["message"]["content"])["numbers"]
+    return [good[n - 1] for n in dict.fromkeys(numbers) if isinstance(n, int) and 1 <= n <= len(good)][:2]
 
 
 # ---------- for the page ----------

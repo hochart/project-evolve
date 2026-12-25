@@ -4,7 +4,7 @@ Local-first, self-improving coding architecture using Ollama, pytest sandboxes, 
 
 ## Quickstart
 1. `pip install -r requirements.txt`
-2. `ollama pull qwen2.5-coder:14b`
+2. `ollama pull gemma4:12b`
 3. Run `python evolve_cli.py --prompt "..." --test path/to/test.py --out solution.py`
 
 ## App

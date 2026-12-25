@@ -1,11 +1,10 @@
 """Change the words, prices, hours and colours of a website template without letting the model touch the design."""
 import copy
 import json
-import urllib.request
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-from node_setup import ollama_url
+from node_setup import ollama_chat
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 SCHEMA = {
@@ -104,10 +103,8 @@ def edit(payload: Dict, call_cloud) -> Dict:
     else:
         body = {"model": payload.get("model") or "", "messages": messages, "stream": False, "format": SCHEMA,
                 "options": {"temperature": 0, "num_ctx": 16384}}
-        req = urllib.request.Request(ollama_url() + "/api/chat", data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=300) as resp:
-                raw = json.loads(resp.read())["message"]["content"]
+            raw = ollama_chat(body)["message"]["content"]
         except OSError as e:
             raise ValueError("The model didn't answer. Check that Ollama is running, or choose another model.") from e
     try:
