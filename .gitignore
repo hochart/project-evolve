@@ -25,3 +25,5 @@ team.json*
 intra.db*
 intra_files/
 team_log.jsonl
+engine/
+dist/

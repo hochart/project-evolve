@@ -27,11 +27,11 @@ const kit=c=>({
 const CHAPTERS=[
 ['Download',async k=>{
   k.say('Click Download, like any other app.');
-  const d=btn('Download for Mac','dark'),web=box('hello',el('h4','Private AI for your office.'),d);k.view(null,web);await k.wait(1100);await k.click(d);
+  const d=btn('Download for Mac','dark'),web=box('hello',el('h4','Private AI for you and your office.'),d);k.view(null,web);await k.wait(1100);await k.click(d);
   const p=document.createElement('progress');p.max=100;p.value=0;p.setAttribute('aria-label','Download');const f=box('file',el('b','Evolve AI'),p,el('small','Downloading'));await k.show(web,f,300);
   for(const v of[18,44,71,100]){p.value=v;await k.wait(380)}f.lastChild.textContent='Ready to open';await k.wait(700);
   k.say('Open it. Your Mac asks if you trust it, and you click Open.');await k.click(f);
-  const o=btn('Open','dark');k.view(null,box('hello',box('ask2',icon(),el('b','“Evolve AI” is an app downloaded from the internet. Are you sure you want to open it?'),box('two2',btn('Cancel'),o))));await k.wait(1700);await k.click(o);
+  const o=btn('Open','dark');k.view(null,box('hello',box('ask2',icon(),el('b','“Install Evolve AI” is an app downloaded from the internet. Are you sure you want to open it?'),box('two2',btn('Cancel'),o))));await k.wait(1700);await k.click(o);
 }],
 ['Accept',async k=>{
   k.say('Evolve explains in plain words what it will do. You click Accept.');

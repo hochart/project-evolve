@@ -1,14 +1,18 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Evolve AI</title><meta name="description" content="Private AI for your office. It runs on your own computers, answers from sources you approve and shows the exact words."><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/site.css"></head>
+<title>Evolve AI</title><meta name="description" content="Private AI for you and your office. It runs on your own computers, answers from sources you approve and shows the exact words."><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/site.css"></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav" id="nav"><div class="w"><a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.4" fill="#17181c"/><path d="M7 17V7h10M7 12h7M7 17h10" fill="none" stroke="#fff" stroke-width="2"/></svg>Evolve AI</a>
-<nav aria-label="Main"><a href="#sources">Intra Source</a><a href="#team">Team</a><a href="#privacy">Privacy</a><a href="#lessons">Lessons</a><a href="#models">Models</a></nav>
+<nav aria-label="Main"><a href="#why">Why Evolve</a><a href="#sources">Intra Source</a><a href="#team">Team</a><a href="#privacy">Privacy</a><a href="#lessons">Lessons</a><a href="#models">Models</a></nav>
 <a class="code-link" href="https://github.com/hochart/project-evolve">Source code</a><a class="btn sm" href="/install">Get Evolve</a></div></header>
 <main id="main">
-<section class="hero w"><div class="head"><h1>Private AI for your office.</h1><p><b>Answers from sources you approve, with the exact words shown.</b> Evolve runs on your own computers, so your questions and files can stay there.</p></div>
+<section class="hero w"><div class="head"><h1>Private AI for you and your office.</h1><p><b>Answers from sources you approve, with the exact words shown.</b> Evolve runs on your own computers, so your questions and files can stay there.</p></div>
 <div class="get"><a class="btn" data-app href="/install">Download for Mac</a><a class="btn line" href="#tour">See how it works</a></div><p class="fine" data-soon>The one-click Mac app is coming soon. Windows will follow.</p></section>
+
+<section class="why w" id="why"><div class="whyhead"><h2>What worries people about AI, and what Evolve does about it.</h2><button type="button" id="whyPause">Pause</button></div>
+<ul class="hush" id="worries"><li data-t="Cost"><span>The AI bill changes every month.</span> <span>With an AI installed on your own computer, there is no charge per question.</span></li><li data-t="Privacy"><span>I don’t know where my data goes.</span> <span>Your chats and files stay on your computer, unless you choose otherwise.</span></li><li data-t="Accuracy"><span>It sounds sure, even when it is wrong.</span> <span>Evolve can answer from sources you approved, and shows you the exact words.</span></li><li data-t="Guessing"><span>It makes things up.</span> <span>If your approved sources don’t say it, Evolve tells you.</span></li><li data-t="Control"><span>I can’t see what it remembers about me.</span> <span>Read, change or delete what Evolve remembers about you, at any time.</span></li><li data-t="Security"><span>Who else can get into our data?</span> <span>You approve every computer that joins your team. What they share is encrypted.</span></li><li data-t="Teamwork"><span>Everyone in the office gets a different answer.</span> <span>Approve an answer once, and the whole team gets the same one.</span></li><li data-t="Offline"><span>No internet, no AI.</span> <span>Once it is set up, Evolve keeps working without internet.</span></li></ul>
+<div class="typed" id="typed" aria-hidden="true"><p id="ask"><span></span></p><p id="tell"><span></span></p></div><div class="chapters" id="topics" role="group" aria-label="Worries"></div></section>
 
 <section class="demo w" id="tour" aria-label="A tour of Evolve"><div class="stage"><div class="win" id="win"><div class="side" aria-hidden="true"></div><div class="body" id="scene"></div><div class="poster" id="poster"><button type="button" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Watch the tour<small id="len"></small></button></div></div>
 <div class="ctl"><button type="button" id="play">Play</button><p id="cap" aria-live="polite">See how to start, and what each part does.</p><span id="time"></span></div></div>
@@ -46,4 +50,4 @@
 </main>
 <div class="end"><div class="w"><h2>Put it on your computer today.</h2><div class="get"><a class="btn" data-app href="/install">Download for Mac</a></div><p class="fine" data-soon>The one-click Mac app is coming soon.</p></div></div>
 <footer class="site-foot"><div class="w"><span>Evolve AI</span><a href="https://github.com/hochart/project-evolve">Source code</a><a href="/install">Install</a><a href="/account">Account</a></div></footer>
-<script src="/cmd.js"></script><script src="/site.js"></script><script src="/tour.js"></script></body></html>
+<script src="/cmd.js"></script><script src="/site.js"></script><script src="/why.js"></script><script src="/tour.js"></script></body></html>

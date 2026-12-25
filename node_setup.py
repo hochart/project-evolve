@@ -179,13 +179,17 @@ def _ollama_app() -> Optional[str]:
 def ollama_state(models: Optional[List[Dict]]) -> str:
     if models is not None:
         return "running"
-    return "stopped" if _ollama_app() or shutil.which("ollama") else "missing"
+    import easy_setup
+    return "stopped" if _ollama_app() or shutil.which("ollama") or easy_setup.engine_binary() else "missing"
 
 
 def start_ollama() -> None:
     app = _ollama_app()
     cmd = ["open", "-a", app] if app else [shutil.which("ollama") or "", "serve"]
     if not cmd[0]:
+        import easy_setup
+        if easy_setup.run_engine():
+            return
         raise ValueError("Ollama isn't installed on this computer.")
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
@@ -240,6 +244,10 @@ def start_pull(name: str) -> None:
         job = {"state": "running", "step": "checking", "done_bytes": 0, "total_bytes": 0, "error": "", "cancel": False}
         _pulls[name] = job
     threading.Thread(target=_pull_worker, args=(name, job), daemon=True).start()
+
+
+def pull_state(name: str) -> Dict:
+    return dict(_pulls.get(name) or {"state": "none", "done_bytes": 0, "total_bytes": 0})
 
 
 def cancel_pull(name: str) -> None:

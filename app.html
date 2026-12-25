@@ -221,6 +221,7 @@ dialog::backdrop{background:rgba(10,10,14,.4)}
 #setup .lead{color:var(--ink2);max-width:60ch;margin-bottom:22px}
 .specs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;border-block:1px solid var(--line);padding:14px 0;margin-bottom:26px}
 .specs dt{color:var(--ink2);font-size:12.5px}.specs dd{margin:2px 0 0;font-weight:500}
+.specs.su3{grid-template-columns:repeat(3,1fr)}.prog[hidden]{display:none}#su .bad:empty{display:none}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
 .mh h3{font-size:15px;font-weight:600;margin:0}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) 138px 190px;gap:14px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
@@ -508,7 +509,7 @@ async function openTask(id){
 function hint(){$('input').placeholder=S.site?(S.site.made?'Describe what to change, or attach a picture':'Your name or business, what you do, where, and how to reach you'):S.tpl?'Describe what to change, such as the name, menu or colours':S.mode==='intra'?'Ask a question. Only approved sources are used':S.mode==='docs'?'Ask a question about your documents':'Describe a task or ask a question'}
 function saveDraft(){S.drafts[S.id]=$('input').value}
 function restoreDraft(){$('input').value=S.drafts[S.id]||'';grow();syncSend()}
-const SUG=[['code','code','Write slugify(text) in Python with tests for accents, symbols and empty text'],['page','site','Build a website for my business'],['help','chat','Explain what a race condition is, with a small example']];
+const SUG=[['help','chat','Write a polite reply to a customer who asks for a refund'],['page','site','Build a website for my business'],['help','chat','Explain notice period in a lease, in plain words']];
 function draw(toEnd){
   drawNav();drawFootHelp();drawThreads();
   $('dock').hidden=S.view!=='task';$('revBtn').hidden=S.view!=='task'||!S.files.length;
@@ -1166,7 +1167,53 @@ async function openSetup(){
   $('setup').hidden=false;$('app').inert=true;$('suClose').textContent=S.node?.active?'Close':'Look around first';
   $('su').replaceChildren(el('h2',{},'Checking this computer'),el('p',{class:'shim'},'Reading memory, graphics and disk space'));
   try{hw=await api('/api/hardware')}catch(e){$('su').replaceChildren(el('h2',{},"This computer couldn't be checked"),el('p',{class:'lead bad'},e.message),el('button',{class:'btn',onclick:openSetup},'Try again'));return}
-  await pollModels();suModels();
+  await pollModels();
+  if(!S.node?.active&&hw.same_device){try{const x=await api('/api/setup');if(x.state==='running')suProgress(x);else suStart(x.plan);return}catch(e){}}
+  suModels();
+}
+function suStart(p){
+  suSync=null;
+  const go=el('button',{class:'btn pri',onclick:async()=>{go.disabled=true;try{suProgress(await api('/api/setup/start',{}))}catch(e){go.disabled=false;note.textContent=e.message}}},'Accept and start');
+  const other=el('button',{class:'btn',onclick:suModels},'Choose another model'),note=el('p',{class:'bad',role:'alert'}),gb=p.download_gb;
+  const mins=[gb*8/.2/60,gb*8/.025/60].map(m=>Math.max(1,Math.round(m)));
+  const facts=p.have_model?[['Download','Nothing, it is already here'],['Time','About a minute'],['Cost','Free']]:[['Download',gb+' GB, once'],['Time',`${mins[0]} to ${mins[1]} minutes on most connections`],['Cost','Free']];
+  if(p.problem){$('su').replaceChildren(el('h2',{},'Evolve needs something first'),el('p',{class:'lead'},p.problem),el('div',{class:'su-go'},el('button',{class:'btn pri',onclick:openSetup},'Check again'),el('button',{class:'btn',onclick:suModels},'See all options')));return}
+  $('su').replaceChildren(el('h2',{},'Use Evolve on this computer?'),
+    el('p',{class:'lead'},(p.have_model?'Evolve will use the AI model you already have, ':'Evolve will download a free AI model, ')+'check that everything works, and switch itself on. Your chats and files stay on this computer unless you choose otherwise.'),
+    el('dl',{class:'specs su3'},...facts.map(([a,b])=>el('div',{},el('dt',{},a),el('dd',{},b)))),
+    p.slow?el('div',{class:'note'},el('p',{},'This computer is a little short on memory, so answers will be slow.')):'',
+    el('div',{class:'su-go'},go,other),note,el('p',{class:'muted',style:'margin-top:22px'},'AI model: '+(p.model_name||p.model)));
+  $('setup').scrollTop=0;
+}
+let suT=0;
+function suProgress(x){
+  suSync=null;clearTimeout(suT);
+  const h=el('h2',{},'Getting Evolve ready'),line=el('p',{class:'lead',role:'status'}),fill=el('b'),bar=el('i',{role:'progressbar','aria-label':'Download','aria-valuemin':'0','aria-valuemax':'100'},fill),num=el('span',{class:'muted n'}),prog=el('div',{class:'prog',style:'max-width:520px'},bar,num);
+  const stop=el('button',{class:'btn',onclick:()=>{stop.disabled=true;api('/api/setup/stop',{}).catch(()=>{})}},'Stop'),row=el('div',{class:'su-go'},stop);
+  const words={starting:'Starting the AI engine.',engine:'Downloading. You can close this window, it continues by itself.',model:'Downloading. You can close this window, it continues by itself.',checking:'Almost there. Evolve is starting the AI and checking that it answers.'};
+  $('su').replaceChildren(h,line,prog,row);let miss=0;
+  const show=async()=>{
+    if(!h.isConnected)return;
+    if(x.state==='done')return suDone(x);
+    if(x.state!=='running'){
+      h.textContent=x.state==='error'?'Setup stopped':'Setup is paused';line.textContent=x.state==='error'?x.error:'What is already downloaded is kept.';prog.remove();
+      const again=el('button',{class:'btn pri',onclick:async()=>{again.disabled=true;try{suProgress(await api('/api/setup/start',{}))}catch(e){again.disabled=false;line.textContent=e.message}}},x.state==='error'?'Try again':'Continue');
+      row.replaceChildren(again,el('button',{class:'btn',onclick:suModels},'Choose another model'));return;
+    }
+    const load=x.step==='engine'||x.step==='model',pc=x.total_bytes?Math.min(100,Math.floor(100*x.done_bytes/x.total_bytes)):0;
+    line.textContent=words[x.step]||words.starting;prog.hidden=!x.total_bytes;fill.style.width=pc+'%';bar.setAttribute('aria-valuenow',String(pc));num.textContent=load?`${gb(x.done_bytes)} of ${gb(x.total_bytes)} GB, ${pc}%`:'';stop.hidden=x.step==='checking';
+    suT=setTimeout(async()=>{try{x=await api('/api/setup');miss=0}catch(e){if(++miss>20){x={state:'error',error:'Evolve stopped answering. Open it again to continue.'}}}show()},700);
+  };
+  show();
+}
+async function suDone(x){
+  try{S.node=await api('/api/node')}catch(e){}
+  S.pulls={};await pollModels();if(x.model)setModel(x.model);store.set('evolve_node_live','1');drawNode();
+  const nm=el('input',{class:'inp',autocomplete:'given-name',maxlength:'60'});nm.value=store.get('evolve_user_name');$('suClose').textContent='Close';
+  const f=el('form',{},el('label',{class:'fld'},el('span',{},'What should Evolve call you? (optional)'),nm),el('div',{class:'su-go'},el('button',{class:'btn pri'},'Start using Evolve')));
+  f.onsubmit=async e=>{e.preventDefault();const n=nm.value.trim();if(n)try{S.node=await api('/api/node/activate',{name:n});store.set('evolve_user_name',n)}catch(err){toast(err.message);return}closeSetup();if(S.view==='task'&&!S.id)draw()};
+  $('su').replaceChildren(el('h2',{},'Welcome, you are all set. Enjoy Evolve AI'),el('p',{class:'lead'},'The AI is on this computer and answering.'+(x.code_tests===false?' One extra is off: Evolve could not run its code tests here, so new lessons can’t be proven yet.':'')),f);
+  $('setup').scrollTop=0;nm.focus();
 }
 const ready=()=>S.model.startsWith('cloud:')?!!hasKey():S.models.some(m=>m.name===S.model);
 function suModels(){

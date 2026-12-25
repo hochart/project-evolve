@@ -5,6 +5,7 @@ import docs
 import intra
 import model_list
 import model_updates
+import easy_setup
 import node_setup
 import p2p
 import team
@@ -3640,6 +3641,9 @@ def make_handler(db_path: str, api_key: str = ""):
                 except ValueError as e:
                     self._send_json(400, {"error": str(e)})
                 return
+            if _gp == "/api/setup":
+                self._send_json(200, {**easy_setup.status(), "plan": easy_setup.plan()})
+                return
             if _gp == "/api/node":
                 self._send_json(200, node_setup.node_status())
                 return
@@ -4006,6 +4010,16 @@ def make_handler(db_path: str, api_key: str = ""):
                     self._send_json(400, {"error": str(e)})
                 return
 
+            if self.path in ("/api/setup/start", "/api/setup/stop"):
+                if not is_loopback(self.client_address[0]):
+                    self._send_json(403, {"error": "Set Evolve up on the computer that runs it."})
+                    return
+                try:
+                    self._send_json(200, easy_setup.start(str(body.get("model") or ""), db_path) if self.path.endswith("start") else easy_setup.stop())
+                except (ValueError, OSError) as e:
+                    self._send_json(400, {"error": str(e)})
+                return
+
             if self.path in ("/api/models/install", "/api/models/cancel", "/api/models/update", "/api/models/keep", "/api/models/back", "/api/models/remove", "/api/ollama/start", "/api/node/check", "/api/node/activate"):
                 try:
                     if self.path == "/api/models/install":
@@ -4128,6 +4142,8 @@ def serve(db_path: str, host: str, port: int, api_key: str = ""):
         print("Access key: ON (needed for every page and API except /health)")
     print(f"Evolve AI: http://{'127.0.0.1' if host == '0.0.0.0' else host}:{port}/   (previous interface: /classic)")
     model_list.start_daily_check()
+    if easy_setup.engine_binary() and node_setup.ollama_state(node_setup.installed_models()) != "running":
+        easy_setup.run_engine()
     if p2p.load_state()["sharing"]:
         try:
             p2p.start(db_path)

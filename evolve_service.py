@@ -61,12 +61,24 @@ def _domain() -> str:
 
 
 # ---------- files ----------
+def _certificates() -> dict:
+    """Python inside the Mac app may not know where this system keeps its web certificates."""
+    import ssl
+    if ssl.get_default_verify_paths().cafile:
+        return {}
+    try:
+        import certifi
+        return {"SSL_CERT_FILE": certifi.where()}
+    except ImportError:
+        return {}
+
+
 def plist() -> bytes:
     return plistlib.dumps({
         "Label": LABEL,
         "ProgramArguments": [sys.executable, str(BASE_DIR / "node_server.py"), "serve", "--port", str(PORT)],
         "WorkingDirectory": str(BASE_DIR),
-        "EnvironmentVariables": {"EVOLVE_SERVICE": "1", "PYTHONUNBUFFERED": "1", "PATH": ":".join(PATHS)},
+        "EnvironmentVariables": {"EVOLVE_SERVICE": "1", "PYTHONUNBUFFERED": "1", "PATH": ":".join(PATHS), **_certificates()},
         "RunAtLoad": True,
         "KeepAlive": True,
         "ThrottleInterval": 5,
