@@ -5,6 +5,7 @@
 const stage=$('win'),scene=$('scene'),STILL=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const add=(p,...k)=>{p.append(...k);return p};
 const box=(cls,...k)=>add(el('div',null,cls),...k);
+const icon=()=>box('logo2',el('i'));
 const btn=(t,c)=>el('span',t,'tb'+(c?' '+c:''));
 const cafe=story=>box('mini',box('mnav',el('b','Tide Café'),el('span','Menu'),...(story?[el('span','Our story','new')]:[]),el('span','Visit')),box('mhero',el('strong',story?'Two sisters, one small oven.':'Coffee and warm bread by the harbour.'),el('span',story?'We opened in 2019 with four tables.':'Open every day from seven.')));
 const proof=(title,quote,from)=>box('proofbox',el('b',title),add(el('blockquote'),el('mark',quote)),el('small',from));
@@ -24,26 +25,21 @@ const kit=c=>({
 });
 
 const CHAPTERS=[
-['Install',async k=>{
-  k.say('First, get three free tools: Ollama, which runs the AI models, Python and Git. The install page has the links.');
-  const list=box('need',...['Ollama','Python 3.10 or newer','Git'].map(t=>el('div',t)));k.view(null,box('pg',el('h4','Before you start'),list));
-  for(const d of list.children){await k.wait(800);d.className='ok'}await k.wait(1400);
-  k.say('Open Terminal, paste one line and press Enter.');
-  const t=box('term'),line=el('div','$ ');k.view(null,t);t.append(line);await k.wait(600);await k.type(line,'curl -fsSL …/install.sh | bash',45);await k.wait(500);
-  k.say('Evolve installs itself. This part is shortened here.');
-  for(const x of['Downloading Evolve AI to /Users/marie/evolve-ai','Setting up its own Python environment','Starting Evolve in the background'])await k.show(t,el('div',x),1000);
-  k.say('You can close Terminal. From now on, open Evolve from its icon.');await k.show(t,el('div','Evolve is running in the background. You can close Terminal.','good'),2600);
+['Download',async k=>{
+  k.say('Click Download, like any other app.');
+  const d=btn('Download for Mac','dark'),web=box('hello',el('h4','Private AI for your office.'),d);k.view(null,web);await k.wait(1100);await k.click(d);
+  const p=document.createElement('progress');p.max=100;p.value=0;p.setAttribute('aria-label','Download');const f=box('file',el('b','Evolve AI'),p,el('small','Downloading'));await k.show(web,f,300);
+  for(const v of[18,44,71,100]){p.value=v;await k.wait(380)}f.lastChild.textContent='Ready to open';await k.wait(700);
+  k.say('Open it. Your Mac asks if you trust it, and you click Open.');await k.click(f);
+  const o=btn('Open','dark');k.view(null,box('hello',box('ask2',icon(),el('b','“Evolve AI” is an app downloaded from the internet. Are you sure you want to open it?'),box('two2',btn('Cancel'),o))));await k.wait(1700);await k.click(o);
 }],
-['Set up',async k=>{
-  k.say('Evolve checks your computer and shows which AI models should run well on it.');
-  const specs=box('sp',...[['Memory','24 GB'],['Free disk','480 GB']].map(([a,b])=>box('',el('small',a),el('b',b)))),rows=[['Qwen 2.5 Coder 7B','4.7 GB, code'],['Qwen 3.5 9B','7.6 GB, general use'],['DeepSeek R1 8B','5.2 GB, reasoning']].map(([n,s],i)=>box('mr',box('',el('b',n),el('small',s)),el('span','Runs well','good'),btn('Install',i===1?'dark':'')));
-  k.view(null,box('pg',el('h4','Choose a model for this computer'),specs,...rows));await k.wait(2600);
-  k.say('Install one. It is free and downloads once. The real download can take several minutes.');const b=rows[1].lastChild;await k.click(b);
-  for(const p of[8,31,56,82,100]){b.textContent=p+'%';await k.wait(420)}b.textContent='Selected';await k.wait(900);
-  k.say('Type your name, and Evolve tests that everything works.');
-  const pg=box('pg',el('h4','Activate your node')),n=box('fld',el('span')),go=btn('Activate node','dark');add(pg,el('small','Your name'),n,go);k.view(null,pg);await k.type(n.firstChild,'Marie',90);await k.click(go);go.remove();
-  for(const x of['Lesson memory','Code tests','Model reply'])await k.show(pg,el('div',x,'tick'),650);
-  k.say('That’s it. You are ready.');pg.firstChild.textContent='Welcome, you are all set. Enjoy Evolve AI';await k.wait(2200);
+['Accept',async k=>{
+  k.say('Evolve explains in plain words what it will do. You click Accept.');
+  const a=btn('Accept and start','dark'),w=box('hello',icon(),el('h4','Use Evolve on this computer?'),el('p','Your chats and files stay here. Nothing is shared unless you choose to.'),a);k.view(null,w);await k.wait(2900);await k.click(a);
+  k.say('It chooses an AI that suits your computer and gets it ready. You just wait a few minutes.');
+  const p=document.createElement('progress');p.max=100;p.value=0;p.setAttribute('aria-label','Getting ready');const s=el('small','Choosing the right AI for this computer');k.view(null,box('hello',icon(),el('h4','Getting ready'),p,s));await k.wait(1100);s.textContent='Downloading your AI. This happens only once.';
+  for(const v of[12,33,58,80,100]){p.value=v;await k.wait(480)}s.textContent='Checking that everything works';await k.wait(900);
+  k.say('That’s it. You can start asking.');k.view(null,box('hello',icon(),el('h4','Welcome, you are all set. Enjoy Evolve AI'),btn('Start using Evolve','dark')));await k.wait(2300);
 }],
 ['Chat',async k=>{
   k.say('Ask for anything you would write or look up. With an installed model, it is answered on your computer.');
@@ -85,7 +81,7 @@ const CHAPTERS=[
 ['This computer',async k=>{
   k.say('See how your computer is doing, explained in everyday words.');
   const bar=(t,v)=>{const m=document.createElement('progress');m.max=100;m.value=v;m.setAttribute('aria-label',t);return box('bar3',el('b',t),m,el('span',v+'%'))},p=k.page('This computer','This computer',bar('CPU',12),bar('Memory',64),bar('Disk',38));await k.wait(1600);await k.click(p.children[2]);p.children[2].after(el('p','Memory is like your desk. The more you leave open on it, the less room there is to work.','in tip'));await k.wait(2900);
-  k.say('Ready to try it? It’s free to install and you don’t need an account.');await k.wait(2600);
+  k.say('Ready to try it? You don’t need an account.');await k.wait(2600);
 }],
 ];
 
