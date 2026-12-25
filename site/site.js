@@ -1,39 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 addEventListener('scroll',()=>$('nav').classList.toggle('on',scrollY>8),{passive:true});
-/* the product demo: each scene is a list of [wait in ms, what appears] */
-const mark=t=>{const b=el('blockquote'),m=el('mark',t);b.append(m);return b};
-const proof=(title,quote,from)=>{const d=el('div',null,'proofbox');d.append(el('b',title),mark(quote),el('small',from));return d};
-const cafe=story=>{const s=el('div',null,'mini'),n=el('div',null,'mnav');n.append(el('b','Tide Café'),el('span','Menu'),...(story?[el('span','Our story','new')]:[]),el('span','Visit'));
-  const h=el('div',null,'mhero');h.append(el('strong',story?'Two sisters, one small oven.':'Coffee and warm bread by the harbour.'),el('span',story?'We opened in 2019 with four tables.':'Open every day from seven.'));s.append(n,h);return s};
-const SCENES=[
-  {tab:'Intra Source',nav:'intra',ask:'Can we end the office lease after one year?',wait:'Looking in your approved sources',cap:'Evolve answers from the lease, then shows the sentence it used.',
-   out:()=>[el('p','Either party can end the lease early after the first 18 months by giving three months’ written notice. [1]'),proof('Exact words from your approved sources','Either party may end this lease early after the first 18 months by giving three months’ written notice.','[1] Office lease. Approved by Marie on 4 Dec 2026, valid until 4 Dec 2027.')]},
-  {tab:'Team',nav:'team',ask:'Are we open on Monday?',wait:'Checking what your team approved',cap:'A colleague’s approved answer is used on every computer in the team.',
-   out:()=>[el('p','We’re closed on Monday.'),proof('Approved by your team','We open Tuesday to Saturday, 10:15 to 18:45. Closed on Sunday and Monday.','What are our opening hours? From Marie.')]},
-  {tab:'Websites',nav:'sites',ask:'Add a page called Our story',wait:'Changing your website',cap:'Say what to change, and see it straight away.',before:()=>cafe(false),
-   out:()=>[cafe(true),el('p','Done. “Our story” is in the menu. Tell me what you want it to say.')]},
-];
-let run=0;
-async function play(i){
-  const me=++run,s=SCENES[i],box=$('scene'),wait=ms=>new Promise(r=>setTimeout(r,calm?0:ms)),live=()=>me===run;
-  document.querySelectorAll('#tabs button').forEach((b,k)=>{b.setAttribute('aria-selected',String(k===i));b.tabIndex=k===i?0:-1});
-  document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('on',x.dataset.nav===s.nav));
-  $('win').setAttribute('aria-label',s.tab);$('cap').textContent=s.cap;$('again').dataset.i=i;
-  const talk=el('div',null,'talk'),ask=el('div',null,'askbox'),typed=el('span'),send=el('i');ask.append(typed,send);
-  box.replaceChildren(talk,ask);if(s.before)talk.append(s.before());
-  if(!calm){await wait(500);for(const c of s.ask){if(!live())return;typed.textContent+=c;await wait(26)}await wait(350);if(!live())return}
-  typed.textContent='';talk.append(el('div',s.ask,'you'));
-  if(!calm){const w=el('p',s.wait,'busy');talk.append(w);await wait(1300);if(!live())return;w.remove()}
-  if(s.before)talk.firstChild.remove();
-  for(const x of s.out()){if(!live())return;x.classList.add('in');s.before&&x.className.includes('mini')?talk.prepend(x):talk.append(x);await wait(500)}
-}
-SCENES.forEach((s,i)=>{const b=el('button',s.tab);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-controls','win');b.onclick=()=>play(i);
-  b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=(i+d+SCENES.length)%SCENES.length;play(n);$('tabs').children[n].focus()}};$('tabs').append(b)});
-$('again').onclick=()=>play(+$('again').dataset.i);$('again').hidden=calm;
-play(0);
 /* what leaves the computer */
 const THINGS=['Chats','Documents','Approved sources','What Evolve knows about you','Team answers','Proven lessons'];
 const WAYS=[

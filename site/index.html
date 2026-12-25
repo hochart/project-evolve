@@ -8,10 +8,11 @@
 <a class="code-link" href="https://github.com/hochart/project-evolve">Source code</a><a class="btn sm" href="/install">Get Evolve</a></div></header>
 <main id="main">
 <section class="hero w"><div class="head"><h1>Private AI for your office.</h1><p><b>Answers from sources you approve, with the exact words shown.</b> Evolve runs on your own computers, so your questions and files can stay there.</p></div>
-<div class="get"><div class="cmd"><code data-cmd>curl -fsSL https://raw.githubusercontent.com/hochart/project-evolve/main/install.sh | bash</code><button type="button" data-copy>Copy</button></div><a class="btn line" href="/install">How to install</a></div><p class="fine">For Mac and Linux. Windows is coming.</p></section>
+<div class="get"><div class="cmd"><code data-cmd>curl -fsSL https://raw.githubusercontent.com/hochart/project-evolve/main/install.sh | bash</code><button type="button" data-copy>Copy</button></div><a class="btn line" href="/install">How to install</a></div><p class="fine">You also need Ollama, Python and Git, which are free. For Mac and Linux. Windows is coming.</p></section>
 
-<section class="demo w" aria-label="See Evolve at work"><div class="bar"><div class="tabs" role="tablist" id="tabs"></div><button type="button" class="again" id="again">Play again</button></div>
-<div class="stage"><div class="win" id="win" role="tabpanel" tabindex="0"><div class="side" aria-hidden="true"><b>Evolve AI</b><i>New task</i><i>Documents</i><i data-nav="intra">Intra Source</i><i>Lessons</i><i data-nav="sites">Websites</i><i data-nav="team">Team</i><i>This computer</i><em>Node active</em></div><div class="body" id="scene"></div></div></div><p class="cap" id="cap"></p></section>
+<section class="demo w" id="tour" aria-label="A tour of Evolve"><div class="stage"><div class="win" id="win"><div class="side" aria-hidden="true"></div><div class="body" id="scene"></div><div class="poster" id="poster"><button type="button" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Watch the tour<small id="len"></small></button></div></div>
+<div class="ctl"><button type="button" id="play">Play</button><p id="cap" aria-live="polite">See how to install Evolve, and what each part does.</p><span id="time"></span></div></div>
+<div class="chapters" id="chapters" role="group" aria-label="Chapters"></div><p class="fine">A simulation with sample data. Downloads and waiting times are shortened.</p></section>
 
 <section id="sources" class="w"><div class="intro"><h2>If your sources don’t say it, Evolve tells you.</h2><p>Intra Source is a library of files, web pages and data that a person has approved. Answers in this mode come only from there.</p></div>
 <div class="pair"><article><h3>It is in your sources</h3><p class="q">What is the fee for an international transfer?</p><p class="ans">HK$120. Notes: Plus the other bank’s charges.</p><blockquote><mark>International transfer | HK$120 | Plus the other bank’s charges</mark></blockquote><p class="from">Fee table. Approved by Marie, valid until 4 Dec 2027.</p></article>
@@ -45,4 +46,4 @@
 </main>
 <div class="end"><div class="w"><h2>Put it on your computer today.</h2><div class="get"><div class="cmd"><code data-cmd>curl -fsSL https://raw.githubusercontent.com/hochart/project-evolve/main/install.sh | bash</code><button type="button" data-copy>Copy</button></div><a class="btn" href="/install">How to install</a></div></div></div>
 <footer class="site-foot"><div class="w"><span>Evolve AI</span><a href="https://github.com/hochart/project-evolve">Source code</a><a href="/install">Install</a><a href="/account">Account</a></div></footer>
-<script src="/cmd.js"></script><script src="/site.js"></script></body></html>
+<script src="/cmd.js"></script><script src="/site.js"></script><script src="/tour.js"></script></body></html>

@@ -38,7 +38,7 @@ def pages(cfg: dict) -> dict:
     html, js = "text/html; charset=utf-8", "text/javascript; charset=utf-8"
     files = {
         "/": ("index.html", html), "/account": ("account.html", html), "/install": ("install.html", html), "/site.css": ("site.css", "text/css; charset=utf-8"),
-        "/site.js": ("site.js", js), "/cmd.js": ("cmd.js", js), "/install.js": ("install.js", js), "/account.js": ("account.js", js), "/supabase.js": ("supabase.js", js),
+        "/site.js": ("site.js", js), "/cmd.js": ("cmd.js", js), "/tour.js": ("tour.js", js), "/install.js": ("install.js", js), "/account.js": ("account.js", js), "/supabase.js": ("supabase.js", js),
         "/icon.png": ("icon.png", "image/png"),
     }
     out = {p: ((SITE / f).read_bytes(), kind) for p, (f, kind) in files.items()}
