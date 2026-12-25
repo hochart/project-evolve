@@ -1,0 +1,30 @@
+name: Mac app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["mac/**", "*.py", "app.html", "requirements.txt", ".github/workflows/mac-app.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: mac-app
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the installer
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" mac/build.py "$RUNNER_TEMP/dist"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Install-Evolve-AI
+          path: ${{ runner.temp }}/dist/Install-Evolve-AI.zip
+      - name: Try it on this clean Mac
+        run: |
+          mkdir "$RUNNER_TEMP/try"
+          ditto -x -k "$RUNNER_TEMP/dist/Install-Evolve-AI.zip" "$RUNNER_TEMP/try"
+          python3 -u mac/try.py "$RUNNER_TEMP/try/Install Evolve AI.app"
